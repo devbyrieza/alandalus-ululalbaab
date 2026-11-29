@@ -15,7 +15,9 @@ import {
   ShieldCheck,
   TrendingUp,
   FileText,
-  Target } from "lucide-react";
+  Target,
+  AlertTriangle,
+  Upload } from "lucide-react";
 
 // ─── COMPONENTS & UTILS ───
 import ProgressTracker from "./components/ProgressTracker";
@@ -38,6 +40,7 @@ export default function DashboardPendaftarPage() {
     tipePendaftaran: "",
     lastUpdate: new Date().toISOString(),
     schedulesAvailable: false,
+    hasIncompleteBerkas: false,
     pengumuman: null as any });
 
   useEffect(() => {
@@ -61,6 +64,7 @@ export default function DashboardPendaftarPage() {
             tipePendaftaran: statusData.tipe_pendaftaran || "",
             lastUpdate: statusData.updated_at || new Date().toISOString(),
             schedulesAvailable: !!statusData.schedules_available,
+            hasIncompleteBerkas: !!statusData.has_incomplete_berkas,
             pengumuman: statusData.pengumuman || null });
         }
       } catch (e: any) {
@@ -88,6 +92,8 @@ export default function DashboardPendaftarPage() {
         lastUpdate={data.lastUpdate}
       />
 
+      {data.hasIncompleteBerkas && <IncompleteBerkasAlert />}
+
       {nextStep && <GuidedActionCard nextStep={nextStep} />}
 
       <StatusGrid
@@ -102,6 +108,43 @@ export default function DashboardPendaftarPage() {
 }
 
 // ─── INTERNAL COMPONENTS ───
+
+function IncompleteBerkasAlert() {
+  return (
+    <Link
+      href="/dashboard/pendaftar/upload-berkas"
+      className="block group"
+    >
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 p-5 sm:p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-amber-200/30 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center shadow-sm">
+            <AlertTriangle className="w-6 h-6 text-amber-600" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-black uppercase tracking-widest text-amber-700 mb-1">
+              ⚠ Perhatian — Berkas Belum Lengkap
+            </p>
+            <h3 className="text-base sm:text-lg font-black text-amber-900 leading-tight mb-1">
+              Segera Lengkapi Berkas Anda!
+            </h3>
+            <p className="text-xs sm:text-sm text-amber-700/80 font-medium leading-relaxed">
+              Masih ada dokumen wajib yang belum Anda upload. Harap segera unggah agar proses verifikasi dapat diselesaikan oleh panitia.
+            </p>
+          </div>
+          <div className="shrink-0 w-full sm:w-auto">
+            <span className="flex items-center justify-center gap-2 px-5 py-3 bg-amber-500 hover:bg-amber-600 text-white font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all group-hover:scale-105 active:scale-95 w-full sm:w-auto">
+              <Upload className="w-4 h-4" />
+              Upload Berkas
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </div>
+        </div>
+        <div className="absolute inset-0 rounded-2xl sm:rounded-3xl border-2 border-amber-400 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+      </div>
+    </Link>
+  );
+}
 
 function HeroBanner({ nama, nomorPendaftaran, lastUpdate }: any) {
   return (

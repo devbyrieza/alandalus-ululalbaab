@@ -187,6 +187,33 @@ export async function GET(request: NextRequest) {
       currentStatus = "selection";
     }
 
+    // ─── CEK BERKAS TIDAK LENGKAP (untuk kasus khusus) ───
+    const REQUIRED_DOCS = [
+      "kartu_keluarga",
+      "akta_kelahiran",
+      "rapor_sem1",
+      "rapor_sem2",
+      "nisn",
+      "foto_setengah_badan",
+      "surat_kesehatan",
+      "pakta_integritas_santri",
+      "pakta_integritas_ortu",
+      "pernyataan_bebas_negatif",
+    ];
+    const ADVANCED_STATUSES = [
+      "docs_uploaded", "docs_verified", "selection", "scheduled",
+      "tested", "announced", "accepted", "enrolled", "enrolled_full",
+    ];
+    let has_incomplete_berkas = false;
+    if (ADVANCED_STATUSES.includes(currentStatus)) {
+      const uploadedDocs = await prisma.dokumen.findMany({
+        where: { pendaftar_id: pendaftarId },
+        select: { jenis_dokumen: true },
+      });
+      const uploadedTypes = new Set(uploadedDocs.map((d) => d.jenis_dokumen));
+      has_incomplete_berkas = REQUIRED_DOCS.some((doc) => !uploadedTypes.has(doc));
+    }
+
     // status_proses = status_pendaftaran (kompatibel dengan access-control)
     return NextResponse.json({
       id: data.id,
@@ -196,6 +223,7 @@ export async function GET(request: NextRequest) {
       tipe_pendaftaran: data.tipe_pendaftaran,
       updated_at: data.updated_at,
       schedules_available: schedules_available,
+      has_incomplete_berkas,
       ukuran_seragam_baju: data.ukuran_seragam_baju,
       ukuran_seragam_celana: data.ukuran_seragam_celana,
       ukuran_seragam_almamater: data.ukuran_seragam_almamater,

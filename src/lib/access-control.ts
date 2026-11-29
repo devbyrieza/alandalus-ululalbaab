@@ -108,6 +108,22 @@ export function canAccessTab(tabName: TabName, statusProses: StatusProses): bool
   return hasReachedStatus(statusProses, requirement.minimumStatus);
 }
 
+/**
+ * canAccessUploadBerkas
+ * Upload Berkas dapat diakses jika:
+ *   1. Status sudah mencapai "data_completed" (alur normal), ATAU
+ *   2. Pendaftar sudah lanjut (status >= docs_uploaded) namun masih ada berkas yang belum diupload
+ *      (kasus khusus — berkas tertunda).
+ */
+export function canAccessUploadBerkas(
+  statusProses: StatusProses,
+  hasIncompleteBerkas?: boolean,
+): boolean {
+  if (hasReachedStatus(statusProses, "data_completed")) return true;
+  if (hasIncompleteBerkas) return true;
+  return false;
+}
+
 export function canAccessSeragam(statusProses: StatusProses, nomorPendaftaran?: string): boolean {
   // SPECIAL BYPASS FOR TESTING ACCOUNT
   if (nomorPendaftaran === "ILI2600007") return true;

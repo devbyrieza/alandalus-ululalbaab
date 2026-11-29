@@ -718,19 +718,23 @@ export default function UploadBerkasTab() {
   const isLocked = [
     "docs_uploaded",
     "docs_verified",
+    "selection",
     "scheduled",
     "tested",
     "announced",
     "accepted",
     "enrolled",
+    "enrolled_full",
   ].includes(pendaftarStatus) && !hasRejectedOrPendingRequired;
   const isVerified = [
     "docs_verified",
+    "selection",
     "scheduled",
     "tested",
     "announced",
     "accepted",
     "enrolled",
+    "enrolled_full",
   ].includes(pendaftarStatus);
 
   // Show toast

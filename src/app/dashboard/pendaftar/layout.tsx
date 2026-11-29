@@ -36,6 +36,7 @@ export default function DashboardLayout({
   const [tipePendaftaran, setTipePendaftaran] = useState("");
   const [loading, setLoading] = useState(true);
   const [seragamLengkap, setSeragamLengkap] = useState(true); // true = sudah isi, false = belum
+  const [hasIncompleteBerkas, setHasIncompleteBerkas] = useState(false);
   const [pasFoto, setPasFoto] = useState("");
 
   // Extract first name for greeting
@@ -94,6 +95,7 @@ export default function DashboardLayout({
         console.log(`<CheckCircle2 size={20} className="inline-block mr-2" /> [Layout] Current Status: ${currentStatus}`);
 
         setStatusProses(currentStatus);
+        setHasIncompleteBerkas(!!userData.has_incomplete_berkas);
         setNomorPendaftaran(userData.nomor_pendaftaran || "-");
         setNamaLengkap(userData.nama_lengkap || fallbackName);
         setTipePendaftaran(userData.tipe_pendaftaran || "");
@@ -573,7 +575,7 @@ export default function DashboardLayout({
 
             {/* Content Wrapper */}
             <div className="flex-1 pt-14 lg:pt-12 max-w-6xl w-full mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 z-10">
-              <DashboardTabs statusProses={statusProses} />
+              <DashboardTabs statusProses={statusProses} hasIncompleteBerkas={hasIncompleteBerkas} />
 
               {/* Banner Pengingat Seragam - muncul otomatis jika belum diisi */}
               {!seragamLengkap && (statusProses === "accepted" || statusProses === "enrolled" || statusProses === "enrolled_full") && pathname !== "/dashboard/pendaftar/seragam" && (
