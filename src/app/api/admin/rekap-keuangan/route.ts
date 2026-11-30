@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { getAdminWhereClause, resolveTahunAjaran } from "@/lib/utils/admin";
 
+const UP50_DEADLINE_DAYS = 7;
+
 export async function GET(request: NextRequest) {
   try {
     // 1. Auth Check
@@ -70,6 +72,11 @@ export async function GET(request: NextRequest) {
         },
         nilai_ujian: {
           select: { status_kelulusan: true } },
+        pengumuman: {
+          select: {
+            published_at: true,
+            tanggal_terbit: true,
+            status_kelulusan: true } },
         orang_tua: {
           select: {
             nama_ayah: true,
@@ -165,6 +172,64 @@ export async function GET(request: NextRequest) {
         statusBayarSPP = "CICILAN";
       }
 
+      // Target UP 50% dan deadline pembayaran
+      const targetUP50 = Math.ceil(expectedUP * 0.5);
+      const sisaUP50 = Math.max(0, targetUP50 - totalBayarDU);
+      let statusUP50 = "BELUM_BAYAR";
+      if (totalBayarDU >= targetUP50) {
+        statusUP50 = "LUNAS";
+      } else if (totalBayarDU > 0) {
+        statusUP50 = "BELUM_50";
+      }
+
+      const publishedAtRaw =
+        student.pengumuman?.published_at ||
+        student.pengumuman?.tanggal_terbit ||
+        student.updated_at;
+      const publishedAt = new Date(publishedAtRaw);
+      const deadlineUP50 = new Date(
+        publishedAt.getTime() +
+          UP50_DEADLINE_DAYS * 24 * 60 * 60 * 1000,
+      );
+      const nowMs = Date.now();
+      const hariTerlambatUP50 =
+        statusUP50 === "LUNAS"
+          ? 0
+          : Math.max(
+              0,
+              Math.floor(
+                (nowMs - deadlineUP50.getTime()) / (24 * 60 * 60 * 1000),
+              ),
+            );
+
+      let statusDeadlineUP50 = "AMAN";
+      if (statusUP50 === "LUNAS") {
+        statusDeadlineUP50 = "LUNAS";
+      } else if (nowMs > deadlineUP50.getTime()) {
+        statusDeadlineUP50 = "TERLAMBAT";
+      } else if (
+        deadlineUP50.getTime() - nowMs <=
+        3 * 24 * 60 * 60 * 1000
+      ) {
+        statusDeadlineUP50 = "SEGERA";
+      }
+
+      const statusKelulusan = [
+        "accepted",
+        "passed",
+        "enrolled",
+        "enrolled_full",
+        "re_registered",
+      ].includes(student.status_pendaftaran)
+        ? "DITERIMA"
+        : student.nilai_ujian[0]?.status_kelulusan || "LULUS";
+      const isCadangan =
+        ["cadangan", "announced"].includes(student.status_pendaftaran) ||
+        String(student.pengumuman?.status_kelulusan || "").toLowerCase() ===
+          "cadangan";
+      const isDiterima =
+        !isCadangan && ["DITERIMA", "LULUS"].includes(statusKelulusan);
+
       // Determine Last Updated (payment or student)
       const lastPayment = student.pembayaran.sort(
         (a: any, b: any) =>
@@ -212,15 +277,21 @@ export async function GET(request: NextRequest) {
         nomor_pendaftaran: student.nomor_pendaftaran,
         jenjang: student.jenjang || "-",
         tahun_ajaran: taResolved,
-        status_kelulusan: ["accepted", "passed", "enrolled"].includes(student.status_pendaftaran)
-          ? "DITERIMA"
-          : (student.nilai_ujian[0]?.status_kelulusan || "LULUS"),
+        status_kelulusan: statusKelulusan,
+        is_diterima: isDiterima,
         total_bayar: totalBayar,
         total_bayar_up: totalBayarDU,
         total_bayar_spp: totalBayarSPP,
         tipe_cicilan: statusBayar,
         tipe_cicilan_up: statusBayarUP,
         tipe_cicilan_spp: statusBayarSPP,
+        target_up_50: targetUP50,
+        sisa_up_50: sisaUP50,
+        status_up_50: statusUP50,
+        deadline_up_50: deadlineUP50.toISOString(),
+        hari_terlambat_up_50: hariTerlambatUP50,
+        status_deadline_up_50: statusDeadlineUP50,
+        pengumuman_published_at: publishedAt.toISOString(),
         keringanan_reason,
         diskon_label,
         sisa_tagihan: Math.max(0, requiredAmount - totalBayar),

@@ -13,13 +13,22 @@ interface RekapDaftarUlang {
   id: string;
   nama: string;
   nomor_pendaftaran: string;
+  jenjang: string;
   status_kelulusan: string;
+  is_diterima: boolean;
   total_bayar: number;
   total_bayar_up: number;
   total_bayar_spp: number;
   tipe_cicilan: string;
   tipe_cicilan_up: string;
   tipe_cicilan_spp: string;
+  target_up_50: number;
+  sisa_up_50: number;
+  status_up_50: string;
+  deadline_up_50: string;
+  hari_terlambat_up_50: number;
+  status_deadline_up_50: string;
+  pengumuman_published_at?: string;
   keringanan_reason: string | null;
   diskon_label: string | null;
   sisa_tagihan: number;
@@ -65,7 +74,7 @@ interface PendaftaranSummary {
   total_terkumpul: number;
 }
 
-type ActiveTab = "pendaftaran" | "uang-pangkal" | "spp";
+type ActiveTab = "pendaftaran" | "uang-pangkal" | "spp" | "tunggakan-up";
 
 // ─── Status Badge Color ───────────────────────────────────────────────────────
 
@@ -200,6 +209,23 @@ export default function KeuanganPage() {
     (item) =>
       item.nama.toLowerCase().includes(search.toLowerCase()) ||
       item.nomor_pendaftaran.includes(search),
+  );
+
+  const filteredTunggakanUP = daftarUlangData.filter((item) => {
+    const matchSearch =
+      item.nama.toLowerCase().includes(search.toLowerCase()) ||
+      item.nomor_pendaftaran.includes(search);
+    return (
+      item.is_diterima &&
+      item.status_up_50 !== "LUNAS" &&
+      matchSearch
+    );
+  });
+
+  const tunggakanUPSorted = [...filteredTunggakanUP].sort(
+    (a, b) =>
+      new Date(a.deadline_up_50).getTime() -
+      new Date(b.deadline_up_50).getTime(),
   );
 
   // Export handlers
@@ -436,6 +462,88 @@ export default function KeuanganPage() {
     }
   };
 
+  const handleExportTunggakanUP = async (type: "excel" | "pdf") => {
+    if (tunggakanUPSorted.length === 0) {
+      alert("Tidak ada tunggakan UP 50% untuk diexport.");
+      return;
+    }
+
+    const formatDate = (value: string) =>
+      new Date(value).toLocaleDateString("id-ID");
+
+    if (type === "excel") {
+      const header = [
+        "No",
+        "Nama Santri",
+        "No. Pendaftaran",
+        "Jenjang",
+        "Status Kelulusan",
+        "Target UP 50%",
+        "Total Bayar UP",
+        "Sisa UP 50%",
+        "Tanggal Pengumuman",
+        "Deadline UP 50%",
+        "Hari Terlambat",
+        "Status Deadline",
+        "No. HP",
+      ];
+      const data = tunggakanUPSorted.map((item, index) => [
+        index + 1,
+        item.nama.toUpperCase(),
+        item.nomor_pendaftaran,
+        item.jenjang || "-",
+        item.status_kelulusan,
+        item.target_up_50,
+        item.total_bayar_up,
+        item.sisa_up_50,
+        formatDate(item.pengumuman_published_at || item.deadline_up_50),
+        formatDate(item.deadline_up_50),
+        item.hari_terlambat_up_50,
+        item.status_deadline_up_50.replace(/_/g, " "),
+        item.no_hp || "-",
+      ]);
+
+      await exportToExcelProfessional({
+        fileName: `Tunggakan_UP_50_${new Date().toISOString().slice(0, 10)}`,
+        sheets: [
+          {
+            name: "Tunggakan UP 50%",
+            title: "DAFTAR TUNGGAKAN UP 50%",
+            header,
+            data,
+          },
+        ],
+      });
+    } else {
+      const data = tunggakanUPSorted.map((item, index) => ({
+        No: index + 1,
+        "Nama Santri": item.nama.toUpperCase(),
+        "No. Pendaftaran": item.nomor_pendaftaran,
+        Jenjang: item.jenjang || "-",
+        "Status Kelulusan": item.status_kelulusan,
+        "Target UP 50%": item.target_up_50,
+        "Total Bayar UP": item.total_bayar_up,
+        "Sisa UP 50%": item.sisa_up_50,
+        "Tgl Pengumuman": formatDate(
+          item.pengumuman_published_at || item.deadline_up_50,
+        ),
+        "Deadline UP 50%": formatDate(item.deadline_up_50),
+        "Hari Terlambat": item.hari_terlambat_up_50,
+        "Status Deadline": item.status_deadline_up_50.replace(/_/g, " "),
+        "No. HP": item.no_hp || "-",
+      }));
+      const headers = Object.keys(data[0]);
+      const rows = data.map((item) => Object.values(item));
+      exportToPDF(
+        "Tunggakan UP 50%",
+        headers,
+        rows,
+        `Tunggakan_UP_50_${new Date().toISOString().slice(0, 10)}`,
+        "landscape",
+      );
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -471,23 +579,27 @@ export default function KeuanganPage() {
             >
               <Download className="w-4 h-4" /> Export Keringanan
             </button>
-            <button
-              onClick={() => handleExport("excel")}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold shadow-2xl transition-colors"
-          >
-            <Download className="w-4 h-4" /> Export Excel
-          </button>
-          <button
-            onClick={() => handleExport("pdf")}
-            className="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold shadow-2xl transition-colors"
-          >
-            <Download className="w-4 h-4" /> Export PDF
-          </button>
+            {activeTab !== "tunggakan-up" && (
+              <>
+                <button
+                  onClick={() => handleExport("excel")}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold shadow-2xl transition-colors"
+                >
+                  <Download className="w-4 h-4" /> Export Excel
+                </button>
+                <button
+                  onClick={() => handleExport("pdf")}
+                  className="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold shadow-2xl transition-colors"
+                >
+                  <Download className="w-4 h-4" /> Export PDF
+                </button>
+              </>
+            )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-3xl w-fit whitespace-nowrap shrink-0">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-3xl w-fit max-w-full overflow-x-auto whitespace-nowrap shrink-0">
         <button
           onClick={() => {
             setActiveTab("pendaftaran");
@@ -514,6 +626,15 @@ export default function KeuanganPage() {
           className={`px-5 py-2 rounded-2xl text-sm font-bold transition-all ${ activeTab === "spp" ? "bg-white text-primary-800 shadow-2xl   " : "text-slate-500 hover:text-slate-700" }`}
         >
           <BookOpen className="w-4 h-4 inline-block mr-1" /> SPP Bln Pertama
+        </button>
+        <button
+          onClick={() => {
+            setActiveTab("tunggakan-up");
+            setSearch("");
+          }}
+          className={`px-5 py-2 rounded-2xl text-sm font-bold transition-all ${ activeTab === "tunggakan-up" ? "bg-white text-primary-800 shadow-2xl   " : "text-slate-500 hover:text-slate-700" }`}
+        >
+          <AlertCircle className="w-4 h-4 inline-block mr-1" /> Tunggakan UP 50%
         </button>
       </div>
 
@@ -985,6 +1106,182 @@ export default function KeuanganPage() {
                           className="px-6 py-10 text-center text-slate-400"
                         >
                           Tidak ada data ditemukan
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "tunggakan-up" && (
+        <div className="space-y-5">
+          <div className="bg-amber-50 border border-amber-200 rounded-3xl px-5 py-3 text-sm text-amber-900 font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            Daftar santri <strong>diterima</strong> yang belum membayar{" "}
+            <strong>50% Uang Pangkal</strong>. Deadline dihitung 7 hari setelah
+            pengumuman terbit.
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-white rounded-3xl p-4 border border-slate-100 shadow-2xl">
+              <p className="text-xs text-slate-500 font-medium mb-1">
+                Total Tunggakan
+              </p>
+              <p className="text-2xl font-black text-slate-800">
+                {tunggakanUPSorted.length}
+              </p>
+            </div>
+            <div className="bg-red-50 rounded-3xl p-4 border border-red-100 shadow-2xl">
+              <p className="text-xs text-red-700 font-medium mb-1">
+                Terlambat
+              </p>
+              <p className="text-2xl font-black text-red-700">
+                {
+                  tunggakanUPSorted.filter(
+                    (i) => i.status_deadline_up_50 === "TERLAMBAT",
+                  ).length
+                }
+              </p>
+            </div>
+            <div className="bg-emerald-50 rounded-3xl p-4 border border-emerald-100 shadow-2xl">
+              <p className="text-xs text-emerald-700 font-medium mb-1">
+                Sudah 50%
+              </p>
+              <p className="text-2xl font-black text-emerald-700">
+                {
+                  daftarUlangData.filter(
+                    (i) => i.is_diterima && i.status_up_50 === "LUNAS",
+                  ).length
+                }
+              </p>
+            </div>
+            <div className="bg-secondary-50 rounded-3xl p-4 border border-secondary-100 shadow-2xl">
+              <p className="text-xs text-secondary-700 font-medium mb-1">
+                Total Sisa UP 50%
+              </p>
+              <p className="text-2xl font-black text-secondary-800">
+                {formatCurrency(
+                  tunggakanUPSorted.reduce(
+                    (sum, i) => sum + i.sisa_up_50,
+                    0,
+                  ),
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 justify-end">
+            <button
+              onClick={() => handleExportTunggakanUP("excel")}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold shadow-2xl transition-colors"
+            >
+              <Download className="w-4 h-4" /> Export Excel
+            </button>
+            <button
+              onClick={() => handleExportTunggakanUP("pdf")}
+              className="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-2xl flex items-center gap-2 font-bold shadow-2xl transition-colors"
+            >
+              <Download className="w-4 h-4" /> Export PDF
+            </button>
+          </div>
+
+          <div className="bg-white p-4 rounded-3xl shadow-2xl border border-slate-100">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+              <input
+                type="text"
+                placeholder="Cari nama santri atau nomor pendaftaran..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-primary-600"
+              />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+            {loadingDaftarUlang ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="animate-spin w-6 h-6 text-slate-400" />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
+                    <tr>
+                      <th className="px-5 py-3 w-12">No</th>
+                      <th className="px-5 py-3">Nama Santri</th>
+                      <th className="px-5 py-3">Jenjang</th>
+                      <th className="px-5 py-3">Target UP 50%</th>
+                      <th className="px-5 py-3">Sudah Bayar</th>
+                      <th className="px-5 py-3">Sisa 50%</th>
+                      <th className="px-5 py-3">Deadline</th>
+                      <th className="px-5 py-3">Terlambat</th>
+                      <th className="px-5 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {tunggakanUPSorted.length > 0 ? (
+                      tunggakanUPSorted.map((row, index) => {
+                        const badgeClass =
+                          row.status_deadline_up_50 === "TERLAMBAT"
+                            ? "bg-red-50 text-red-700 border-red-100"
+                            : row.status_deadline_up_50 === "SEGERA"
+                              ? "bg-amber-50 text-amber-700 border-amber-100"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-100";
+                        return (
+                          <tr key={row.id} className="hover:bg-slate-50">
+                            <td className="px-5 py-3 text-slate-400">
+                              {index + 1}
+                            </td>
+                            <td className="px-5 py-3">
+                              <div className="font-medium text-slate-900">
+                                {row.nama}
+                              </div>
+                              <div className="text-xs text-slate-400">
+                                {row.nomor_pendaftaran}
+                              </div>
+                            </td>
+                            <td className="px-5 py-3">{row.jenjang || "-"}</td>
+                            <td className="px-5 py-3 font-mono">
+                              {formatCurrency(row.target_up_50)}
+                            </td>
+                            <td className="px-5 py-3 font-mono">
+                              {formatCurrency(row.total_bayar_up)}
+                            </td>
+                            <td className="px-5 py-3 font-mono font-bold text-red-600">
+                              {formatCurrency(row.sisa_up_50)}
+                            </td>
+                            <td className="px-5 py-3 text-slate-600">
+                              {new Date(row.deadline_up_50).toLocaleDateString(
+                                "id-ID",
+                              )}
+                            </td>
+                            <td className="px-5 py-3">
+                              {row.hari_terlambat_up_50 > 0
+                                ? `${row.hari_terlambat_up_50} hari`
+                                : "-"}
+                            </td>
+                            <td className="px-5 py-3">
+                              <span
+                                className={`px-2 py-1 rounded-md text-xs font-bold border ${badgeClass}`}
+                              >
+                                {row.status_deadline_up_50.replace(/_/g, " ")}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={9}
+                          className="px-6 py-10 text-center text-slate-400"
+                        >
+                          Tidak ada tunggakan UP 50%.
                         </td>
                       </tr>
                     )}
