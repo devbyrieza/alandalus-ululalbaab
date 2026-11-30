@@ -75,7 +75,6 @@ export async function GET(request: NextRequest) {
         pengumuman: {
           select: {
             published_at: true,
-            tanggal_terbit: true,
             status_kelulusan: true } },
         orang_tua: {
           select: {
@@ -183,10 +182,11 @@ export async function GET(request: NextRequest) {
       }
 
       const publishedAtRaw =
-        student.pengumuman?.published_at ||
-        student.pengumuman?.tanggal_terbit ||
-        student.updated_at;
-      const publishedAt = new Date(publishedAtRaw);
+        student.pengumuman?.published_at || student.updated_at;
+      const parsedPublishedAt = new Date(publishedAtRaw);
+      const publishedAt = Number.isNaN(parsedPublishedAt.getTime())
+        ? new Date()
+        : parsedPublishedAt;
       const deadlineUP50 = new Date(
         publishedAt.getTime() +
           UP50_DEADLINE_DAYS * 24 * 60 * 60 * 1000,
