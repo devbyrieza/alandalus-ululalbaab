@@ -43,9 +43,11 @@ export async function POST(req: Request) {
     // --- ACCESS GUARD: Check pendaftar status ---
     const pendaftar = await prisma.pendaftar.findUnique({
       where: { id: pendaftar_id },
-      select: { status_pendaftaran: true } });
+      select: { status_pendaftaran: true, jenjang: true } });
 
     const ALLOWED_STATUSES = [
+      "paid",
+      "verified",
       "data_completed",
       "docs_uploaded",
       "docs_incomplete",
@@ -80,12 +82,13 @@ export async function POST(req: Request) {
     let dbFieldDetail = "";
 
     if (type === "akademik") {
-      if (!jenjang)
+      const effectiveJenjang = jenjang || pendaftar.jenjang;
+      if (!effectiveJenjang)
         return NextResponse.json(
           { error: "Jenjang required for Akademik" },
           { status: 400 },
         );
-      score = calculateAkademikScore(answers, jenjang); // answers: {1: 'A', 2: 'B', ...}
+      score = calculateAkademikScore(answers, effectiveJenjang); // answers: {1: 'A', 2: 'B', ...}
       dbFieldScore = "score_akademik";
       dbFieldDetail = "detail_akademik";
     } else if (type === "kepribadian") {

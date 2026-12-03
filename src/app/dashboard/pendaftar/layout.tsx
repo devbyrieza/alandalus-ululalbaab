@@ -18,6 +18,7 @@ import {
   STATUS_ORDER } from "@/lib/access-control";
 import type { StatusProses, TabName } from "@/lib/access-control";
 import DashboardTabs from "./components/DashboardTabs";
+import ExamProctoring from "@/components/exam/ExamProctoring";
 
 export default function DashboardLayout({
   children }: {
@@ -601,6 +602,7 @@ export default function DashboardLayout({
 
 
               <div className="p-4 md:p-6 lg:p-5">{children}</div>
+              <ExamProctoring />
             </div>
 
             {/* Mobile Bottom Navigation (Fintech Style) */}

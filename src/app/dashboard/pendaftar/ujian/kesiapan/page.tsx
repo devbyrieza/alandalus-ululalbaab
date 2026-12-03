@@ -184,7 +184,7 @@ export default function KesiapanTestPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6 pb-24">
+    <div className="max-w-4xl mx-auto p-4 md:p-6 pb-24" data-exam-active="true">
       {pendaftarId && (
         <div className="mb-4 p-4 bg-amber-100 border border-amber-300 rounded-3xl text-amber-900 flex items-center gap-3 whitespace-nowrap shrink-0">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />

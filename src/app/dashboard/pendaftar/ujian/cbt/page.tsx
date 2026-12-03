@@ -25,61 +25,21 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 import { BRANDING } from "@/config/branding";
-
-interface QuestionItem {
-  id: number;
-  category: string;
-  text: string;
-  options: string[];
-  correct: number;
-}
-
-const QUESTIONS: QuestionItem[] = [
-  {
-    id: 1,
-    category: "Aqidah & Tauhid",
-    text: "Apa hukum mempelajari dasar-dasar ilmu tauhid bagi setiap muslim yang sudah baligh dan berakal (mukallaf)?",
-    options: ["Fardhu 'Ain (Wajib bagi setiap individu)", "Fardhu Kifayah", "Sunnah Muakkad", "Mubah"],
-    correct: 0,
-  },
-  {
-    id: 2,
-    category: "Tarikh & Sirah Nabawiyah",
-    text: "Siapakah shahabat Rasulullah ﷺ yang pertama kali membenarkan peristiwa Isra' Mi'raj hingga mendapat gelar As-Siddiq?",
-    options: ["Umar bin Khattab radhiyallahu 'anhu", "Ali bin Abi Thalib radhiyallahu 'anhu", "Abu Bakar Ash-Shiddiq radhiyallahu 'anhu", "Utsman bin Affan radhiyallahu 'anhu"],
-    correct: 2,
-  },
-  {
-    id: 3,
-    category: "Bahasa Arab Dasar",
-    text: "Manakah pasangan kata bahasa Arab berikut yang bermakna 'Buku' dan 'Pena'?",
-    options: ["Kitabun (كِتَابٌ) dan Qalamun (قَلَمٌ)", "Babun (بَابٌ) dan Kursiyyun (كُرْسِيٌّ)", "Maktabun (مَكْتَبٌ) dan Saburatun (سَبُّوْرَةٌ)", "Haqibatun (حَقِيْبَةٌ) dan Mistharatun (مِسْطَرَةٌ)"],
-    correct: 0,
-  },
-  {
-    id: 4,
-    category: "Matematika & Logika",
-    text: "Sebuah pondok pesantren memiliki 4 asrama. Setiap asrama dihuni oleh 125 santri. Berapakah total santri di seluruh asrama tersebut?",
-    options: ["400 Santri", "450 Santri", "500 Santri", "550 Santri"],
-    correct: 2,
-  },
-  {
-    id: 5,
-    category: "Fiqih Ibadah",
-    text: "Berikut ini yang merupakan salah satu dari syarat sahnya shalat adalah...",
-    options: ["Membaca Surah Al-Fatihah", "Suci dari hadats kecil dan hadats besar", "Ruku' dengan thuma'ninah", "Sujud dua kali dalam satu rakaat"],
-    correct: 1,
-  },
-];
+import { AKADEMIK_MTS, AKADEMIK_IL, AKADEMIK_MA } from "@/lib/questions";
+import type { Question } from "@/lib/questions";
 
 export default function CBTRoomPage() {
   const router = useRouter();
 
-  // Timer: 45 minutes
-  const [timeLeft, setTimeLeft] = useState(45 * 60);
+  // Timer: 60 minutes (mengikuti tes akademik resmi)
+  const [timeLeft, setTimeLeft] = useState(60 * 60);
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [answers, setAnswers] = useState<Record<number, string>>({});
   const [doubtFlags, setDoubtFlags] = useState<Record<number, boolean>>({});
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [jenjang, setJenjang] = useState<string>("SMP IT");
+  const [loadingQuestions, setLoadingQuestions] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   // Anti-Cheat & Camera Proctoring State
   const [cameraActive, setCameraActive] = useState(false);
@@ -87,30 +47,46 @@ export default function CBTRoomPage() {
   const [cheatWarnings, setCheatWarnings] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [finalScore, setFinalScore] = useState<number | null>(null);
 
   // Dynamic Candidate Profile
   const [candidateInfo, setCandidateInfo] = useState({
-    name: "Naufal Benyamin",
-    noDaftar: "SPA2700018",
+    name: "",
+    noDaftar: "",
   });
 
   useEffect(() => {
-    fetch("/api/pendaftar/biodata")
+    fetch("/api/pendaftar/status")
       .then((res) => res.json())
-      .then((res) => {
-        const p = res?.data || res;
-        if (p?.namaLengkap || p?.nama) {
+      .then((p) => {
+        if (p?.nama_lengkap || p?.nama) {
           setCandidateInfo({
-            name: p.namaLengkap || p.nama,
-            noDaftar: p.nomorPendaftaran || p.nomorRegistrasi || "SPA2700018",
+            name: p.nama_lengkap || p.nama,
+            noDaftar: p.nomor_pendaftaran || p.nomor_registrasi || "-",
           });
         }
+
+        const j = String(p?.jenjang || p?.data_lengkap?.jenjang || "SMP IT");
+        setJenjang(j);
+
+        const upper = j.toUpperCase();
+        const lower = j.toLowerCase();
+        const isIL =
+          upper.includes("IL") ||
+          lower.includes("i'dad") ||
+          lower.includes("idad");
+        const isMA = upper.includes("MA") || upper.includes("SMA");
+
+        setQuestions(isIL ? AKADEMIK_IL : isMA ? AKADEMIK_MA : AKADEMIK_MTS);
+        setCurrentIdx(0);
       })
-      .catch(() => {});
+      .catch(() => {
+        setQuestions(AKADEMIK_MTS);
+      })
+      .finally(() => setLoadingQuestions(false));
   }, []);
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const violationLimitRef = useRef(false);
 
   // Initialize Camera Proctoring
   useEffect(() => {
@@ -160,9 +136,31 @@ export default function CBTRoomPage() {
     if (isSubmitted) return;
 
     const handleVisibilityChange = () => {
-      if (document.hidden) {
-        setCheatWarnings((prev) => {
-          const nextCount = prev + 1;
+      if (!document.hidden || violationLimitRef.current) return;
+
+      setCheatWarnings((prev) => {
+        const nextCount = prev + 1;
+
+        if (nextCount >= 3) {
+          violationLimitRef.current = true;
+          Swal.fire({
+            icon: "error",
+            title: "Ujian Dihentikan",
+            html: `
+              <p style="font-size: 13px; color: #475569; margin-top: 6px;">
+                Anda terdeteksi berpindah tab browser / membuka aplikasi lain sebanyak <strong>3 kali</strong>.
+              </p>
+              <div style="background: #fef2f2; border: 1px solid #fee2e2; border-radius: 12px; padding: 10px; margin-top: 12px;">
+                <strong style="color: #dc2626; font-size: 13px;">Jawaban akan dikumpulkan otomatis.</strong>
+              </div>
+            `,
+            confirmButtonColor: "#0D7A5F",
+            confirmButtonText: "Mengerti",
+            allowOutsideClick: false,
+          }).finally(() => {
+            calculateAndFinish();
+          });
+        } else {
           Swal.fire({
             icon: "warning",
             title: "Peringatan Pengawas Ujian!",
@@ -173,7 +171,7 @@ export default function CBTRoomPage() {
               <div style="background: #fef2f2; border: 1px solid #fee2e2; border-radius: 12px; padding: 10px; margin-top: 12px;">
                 <strong style="color: #dc2626; font-size: 14px;">Pelanggaran ke-${nextCount} dari 3</strong>
                 <p style="font-size: 11px; color: #b91c1c; margin: 4px 0 0;">
-                  Jika mencapai 3 pelanggaran, ujian akan dihentikan otomatis dan didiskualifikasi oleh panitia.
+                  Jika mencapai 3 pelanggaran, ujian akan dihentikan otomatis dan jawaban dikumpulkan.
                 </p>
               </div>
             `,
@@ -181,9 +179,10 @@ export default function CBTRoomPage() {
             confirmButtonText: "Saya Mengerti, Kembali ke Soal",
             allowOutsideClick: false,
           });
-          return nextCount;
-        });
-      }
+        }
+
+        return nextCount;
+      });
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -206,8 +205,8 @@ export default function CBTRoomPage() {
     }
   };
 
-  const handleSelectOption = (optIdx: number) => {
-    setAnswers({ ...answers, [currentIdx]: optIdx });
+  const handleSelectOption = (value: string) => {
+    setAnswers({ ...answers, [currentIdx]: value });
   };
 
   const toggleDoubt = () => {
@@ -218,33 +217,51 @@ export default function CBTRoomPage() {
     calculateAndFinish();
   };
 
-  const calculateAndFinish = () => {
-    let correctCount = 0;
-    QUESTIONS.forEach((q, idx) => {
-      if (answers[idx] === q.correct) {
-        correctCount++;
-      }
-    });
-    const score = Math.round((correctCount / QUESTIONS.length) * 100);
-    setFinalScore(score);
-    setIsSubmitted(true);
+  const calculateAndFinish = async () => {
+    if (submitting) return;
+    setSubmitting(true);
 
-    // Save to local submission
-    fetch("/api/pendaftar/ujian/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "akademik",
-        score,
-        answers,
-        completed_at: new Date().toISOString(),
-      }),
-    }).catch(() => {});
+    const normalizedAnswers: Record<number, string> = {};
+    questions.forEach((q, idx) => {
+      const value = answers[idx];
+      if (value !== undefined) normalizedAnswers[q.id] = value;
+    });
+
+    try {
+      const res = await fetch("/api/pendaftar/ujian/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "akademik",
+          answers: normalizedAnswers,
+          jenjang,
+          completed_at: new Date().toISOString(),
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json?.error || "Gagal menyimpan hasil ujian.");
+      }
+
+      setIsSubmitted(true);
+    } catch (err: any) {
+      await Swal.fire({
+        icon: "error",
+        title: "Gagal Mengumpulkan",
+        text:
+          err?.message ||
+          "Jawaban gagal disimpan. Silakan periksa koneksi lalu coba lagi.",
+        confirmButtonColor: "#0D7A5F",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleConfirmSubmit = () => {
     const answeredCount = Object.keys(answers).length;
-    const unansweredCount = QUESTIONS.length - answeredCount;
+    const unansweredCount = questions.length - answeredCount;
     const doubtCount = Object.values(doubtFlags).filter(Boolean).length;
 
     Swal.fire({
@@ -281,9 +298,12 @@ export default function CBTRoomPage() {
     });
   };
 
-  const currentQ = QUESTIONS[currentIdx];
+  const currentQ = questions[currentIdx];
   const answeredCount = Object.keys(answers).length;
-  const progressPct = Math.round((answeredCount / QUESTIONS.length) * 100);
+  const progressPct =
+    questions.length > 0
+      ? Math.round((answeredCount / questions.length) * 100)
+      : 0;
 
   // VIEW: AFTER SUBMISSION / RESULT CARD
   if (isSubmitted) {
@@ -298,30 +318,29 @@ export default function CBTRoomPage() {
           </span>
           <h2 className="text-2xl font-black text-slate-900 mt-3">Alhamdulillah!</h2>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Jawaban Anda telah berhasil di-grading secara otomatis dan tercatat pada sistem panitia seleksi.
+            Jawaban Anda telah berhasil dikumpulkan dan tercatat pada sistem panitia seleksi.
           </p>
 
           <div className="bg-gradient-to-br from-slate-50 to-emerald-50/40 rounded-2xl p-6 border border-slate-200 mt-6 text-left space-y-3">
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-500 font-medium">Nama Peserta:</span>
-              <strong className="text-slate-900 font-bold">{candidateInfo.name}</strong>
+              <strong className="text-slate-900 font-bold">{candidateInfo.name || "-"}</strong>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-500 font-medium">No. Pendaftaran:</span>
-              <strong className="text-slate-900 font-mono font-bold">{candidateInfo.noDaftar}</strong>
+              <strong className="text-slate-900 font-mono font-bold">{candidateInfo.noDaftar || "-"}</strong>
             </div>
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-500 font-medium">Materi Seleksi:</span>
               <strong className="text-slate-900 font-bold">Akademik & Diniyah (CBT)</strong>
             </div>
-            <div className="border-t border-slate-200 pt-3 flex justify-between items-center">
-              <div>
-                <span className="text-xs text-slate-500 font-medium">Skor Akhir CBT:</span>
-                <p className="text-[10px] text-emerald-700 font-bold">Auto-Grading Sistem</p>
-              </div>
-              <div className="text-3xl font-black text-emerald-700 font-mono">
-                {finalScore} <span className="text-sm font-bold text-slate-400">/ 100</span>
-              </div>
+            <div className="border-t border-slate-200 pt-3">
+              <p className="text-xs text-slate-600 font-medium">
+                Jawaban Anda telah berhasil dikumpulkan dan tercatat pada sistem panitia seleksi.
+              </p>
+              <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                Hasil seleksi akan diumumkan oleh panitia.
+              </p>
             </div>
           </div>
 
@@ -331,6 +350,20 @@ export default function CBTRoomPage() {
           >
             <Check className="w-4 h-4" /> Kembali ke Halaman Seleksi
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadingQuestions || !currentQ) {
+    return (
+      <div className="min-h-dvh bg-slate-100 flex items-center justify-center p-4 font-sans">
+        <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border border-slate-200">
+          <div className="w-16 h-16 bg-emerald-50 border-2 border-emerald-200 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <Clock className="w-8 h-8 animate-pulse" />
+          </div>
+          <h2 className="text-lg font-black text-slate-900">Memuat soal ujian...</h2>
+          <p className="text-xs text-slate-500 mt-1">Mohon tunggu sebentar.</p>
         </div>
       </div>
     );
@@ -357,7 +390,7 @@ export default function CBTRoomPage() {
               </span>
             </div>
             <p className="text-[11px] text-slate-500 font-medium">
-              Peserta: <strong>{candidateInfo.name}</strong> ({candidateInfo.noDaftar}) • {BRANDING?.schoolName || "Pesantren Al-Basyir"}
+              Peserta: <strong>{candidateInfo.name || "-"}</strong> ({candidateInfo.noDaftar || "-"}) • {BRANDING?.schoolName || "Pesantren Al-Basyir"}
             </p>
           </div>
         </div>
@@ -406,7 +439,7 @@ export default function CBTRoomPage() {
             <div className="flex-1">
               <div className="flex justify-between text-xs font-bold mb-1.5">
                 <span className="text-slate-600">Progress Pengerjaan:</span>
-                <span className="text-emerald-700">{answeredCount} dari {QUESTIONS.length} Soal ({progressPct}%)</span>
+                <span className="text-emerald-700">{answeredCount} dari {questions.length} Soal ({progressPct}%)</span>
               </div>
               <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                 <div
@@ -417,7 +450,7 @@ export default function CBTRoomPage() {
             </div>
             <div className="shrink-0 flex items-center gap-1.5 px-3 py-1 bg-slate-100 rounded-lg text-slate-700 text-xs font-bold">
               <Bookmark className="w-3.5 h-3.5 text-amber-500" />
-              <span>{currentQ.category}</span>
+              <span>Akademik</span>
             </div>
           </div>
 
@@ -453,12 +486,12 @@ export default function CBTRoomPage() {
 
               {/* Multiple Choice Options */}
               <div className="space-y-3 mb-6">
-                {currentQ.options.map((opt, optIdx) => {
-                  const isSelected = answers[currentIdx] === optIdx;
+                {currentQ.options.map((opt) => {
+                  const isSelected = answers[currentIdx] === opt.value;
                   return (
                     <label
-                      key={optIdx}
-                      onClick={() => handleSelectOption(optIdx)}
+                      key={opt.value}
+                      onClick={() => handleSelectOption(opt.value)}
                       className={`flex items-center gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all ${
                         isSelected
                           ? "border-emerald-600 bg-emerald-50/60 shadow-sm"
@@ -472,10 +505,10 @@ export default function CBTRoomPage() {
                             : "bg-slate-100 text-slate-700 border border-slate-200"
                         }`}
                       >
-                        {String.fromCharCode(65 + optIdx)}
+                        {opt.value}
                       </div>
                       <span className={`text-sm sm:text-base ${isSelected ? "font-bold text-emerald-950" : "font-medium text-slate-700"}`}>
-                        {opt}
+                        {opt.label}
                       </span>
                     </label>
                   );
@@ -493,7 +526,7 @@ export default function CBTRoomPage() {
                 <ChevronLeft className="w-4 h-4" /> Soal Sebelumnya
               </button>
 
-              {currentIdx === QUESTIONS.length - 1 ? (
+              {currentIdx === questions.length - 1 ? (
                 <button
                   onClick={handleConfirmSubmit}
                   className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
@@ -502,7 +535,7 @@ export default function CBTRoomPage() {
                 </button>
               ) : (
                 <button
-                  onClick={() => setCurrentIdx((p) => Math.min(QUESTIONS.length - 1, p + 1))}
+                  onClick={() => setCurrentIdx((p) => Math.min(questions.length - 1, p + 1))}
                   className="flex items-center gap-1.5 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md shadow-emerald-600/10 transition-all cursor-pointer"
                 >
                   Soal Berikutnya <ChevronRight className="w-4 h-4" />
@@ -583,7 +616,7 @@ export default function CBTRoomPage() {
             </h3>
 
             <div className="grid grid-cols-5 gap-2 mb-5">
-              {QUESTIONS.map((_, idx) => {
+              {questions.map((_, idx) => {
                 const isCurrent = currentIdx === idx;
                 const isAnswered = answers[idx] !== undefined;
                 const isDoubt = doubtFlags[idx];
@@ -623,7 +656,7 @@ export default function CBTRoomPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 rounded-md bg-slate-100 border border-slate-300 shrink-0" />
-                <span>Belum Dijawab ({QUESTIONS.length - answeredCount})</span>
+                <span>Belum Dijawab ({questions.length - answeredCount})</span>
               </div>
             </div>
 
