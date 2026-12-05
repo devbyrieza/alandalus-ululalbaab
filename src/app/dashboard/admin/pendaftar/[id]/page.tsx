@@ -396,6 +396,8 @@ export default function PendaftarDetailPage() {
         jumlah_saudara: pendaftar.jumlah_saudara ?? "",
         hobi: pendaftar.hobi || "",
         cita_cita: pendaftar.cita_cita || "",
+        tinggi_badan: pendaftar.data_lengkap?.santri?.tinggi_badan ?? "",
+        berat_badan: pendaftar.data_lengkap?.santri?.berat_badan ?? "",
         alamat: pendaftar.alamat || "",
         rt: pendaftar.rt || "",
         rw: pendaftar.rw || "",
@@ -514,6 +516,8 @@ export default function PendaftarDetailPage() {
     }
   };
   const isBerkas = userRole === "admin_berkas";
+  const canManageDocuments = isBerkas || userRole === "admin_super";
+  const canManagePayments = isKeuangan || userRole === "admin_super";
   const isPenguji =
     userRole === "penguji" ||
     userRole === "pewawancara_calsan" ||
@@ -1340,8 +1344,8 @@ export default function PendaftarDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Info - 2 columns */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Untuk Admin Berkas: Dokumen pindah ke kolom utama paling atas */}
-          {isBerkas && (
+          {/* Untuk Admin Berkas/Admin Super: Dokumen pindah ke kolom utama paling atas */}
+          {canManageDocuments && (
             <div className="bg-white rounded-3xl shadow-2xl p-6 border border-gold-100">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-3 bg-primary-50 rounded-3xl">
@@ -1427,7 +1431,7 @@ export default function PendaftarDetailPage() {
                                 >
                                   Lihat File
                                 </a>
-                                {!doc.is_verified && (
+                                {(!doc.is_verified || userRole === "admin_super") && (
                                   <>
                                     <span className="mx-2 text-stone-300">|</span>
                                     <button
@@ -2034,9 +2038,8 @@ export default function PendaftarDetailPage() {
             </div>
           )}
 
-          {/* Untuk Admin Keuangan: Pembayaran pindah ke kolom utama paling atas */}
-          {/* TODO: Ganti logic check permission dengan session role yang sebenarnya */}
-          {isKeuangan && (
+          {/* Untuk Admin Keuangan/Admin Super: Pembayaran pindah ke kolom utama paling atas */}
+          {canManagePayments && (
             <div className="bg-white rounded-3xl shadow-2xl p-6 border border-gold-100">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-3 bg-gold-100 rounded-3xl shadow-2xl">
@@ -2081,7 +2084,7 @@ export default function PendaftarDetailPage() {
                               >
                                 Lihat Bukti
                               </a>
-                              {payment.status_pembayaran !== "verified" && (
+                              {(payment.status_pembayaran !== "verified" || userRole === "admin_super") && (
                                 <>
                                   <span className="text-stone-300">|</span>
                                   <button
@@ -2094,7 +2097,7 @@ export default function PendaftarDetailPage() {
                               )}
                             </div>
                           )}
-                          {(!payment.bukti_transfer_path || payment.status_pembayaran !== "verified") && (
+                          {(!payment.bukti_transfer_path || payment.status_pembayaran !== "verified" || userRole === "admin_super") && (
                             <button
                               onClick={() => {
                                 setSelectedPayId(payment.id);
@@ -2147,6 +2150,15 @@ export default function PendaftarDetailPage() {
               <h3 className="text-xl font-black text-primary-950 tracking-tight">
                 Data Pribadi
               </h3>
+              {userRole === "admin_super" && (
+                <button
+                  onClick={handleOpenEditModal}
+                  className="ml-auto px-3 py-1.5 bg-amber-400 hover:bg-yellow-500 text-primary-900 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1 border border-amber-300 active:scale-95"
+                >
+                  <Edit className="w-3 h-3" />
+                  Edit
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2812,6 +2824,30 @@ export default function PendaftarDetailPage() {
                         santri: { ...editFormData.santri, cita_cita: e.target.value }
                       })}
                       className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-3xl focus:outline-none focus:ring-2 focus:ring-primary-600 font-bold text-stone-850"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-black uppercase text-stone-600">Tinggi Badan (cm)</label>
+                    <input
+                      type="number"
+                      value={editFormData.santri.tinggi_badan}
+                      onChange={(e) => setEditFormData({
+                        ...editFormData,
+                        santri: { ...editFormData.santri, tinggi_badan: e.target.value }
+                      })}
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-600 font-bold text-stone-850"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-black uppercase text-stone-600">Berat Badan (kg)</label>
+                    <input
+                      type="number"
+                      value={editFormData.santri.berat_badan}
+                      onChange={(e) => setEditFormData({
+                        ...editFormData,
+                        santri: { ...editFormData.santri, berat_badan: e.target.value }
+                      })}
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-600 font-bold text-stone-850"
                     />
                   </div>
                 </div>

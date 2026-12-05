@@ -230,7 +230,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
   pewawancara_cawalsan: ["view_exam_schedule", "input_exam_scores"],
   penguji_hafalan: ["view_exam_schedule", "input_exam_scores"],
   penguji_bahasa_arab: ["view_exam_schedule", "input_exam_scores"],
-  admin_super: ["view_pendaftar_list", "view_dashboard_stats", "manage_users", "manage_settings"],
+  admin_super: ["view_pendaftar_list", "view_dashboard_stats", "manage_users", "manage_settings", "verify_documents", "verify_payment", "export_pendaftar_data", "view_financial_reports", "input_exam_scores"],
   admin: ["view_pendaftar_list", "verify_documents", "verify_payment", "input_exam_scores"] };
 
 // Selain UserRole inti, peta ini memuat alias role lama yang masih tersimpan
@@ -320,6 +320,8 @@ export function getMenuItemsForRole(role: UserRole) {
     admin_super: [
       { name: "Dashboard", href: "/dashboard/admin", icon: "LayoutDashboard" },
       { name: "Data Pendaftar", href: "/dashboard/admin/pendaftar", icon: "Users", group: "OPERASIONAL" },
+      { name: "Verifikasi Dokumen", href: "/dashboard/admin/verifikasi-dokumen", icon: "FileCheck", group: "OPERASIONAL" },
+      { name: "Verifikasi Pembayaran", href: "/dashboard/admin/verifikasi-pembayaran", icon: "CreditCard", group: "OPERASIONAL" },
       { name: "Manajemen Jadwal", href: "/dashboard/admin/jadwal/monitoring", icon: "Calendar", group: "OPERASIONAL" },      { name: "Rekap Keuangan", href: "/dashboard/admin/keuangan", icon: "Landmark", group: "OPERASIONAL" },
       { name: "Rekap Seragam", href: "/dashboard/admin/seragam", icon: "Shirt", group: "OPERASIONAL" },
       { name: "Fee Penguji", href: "/dashboard/admin/fee-penguji", icon: "Wallet", group: "OPERASIONAL" },

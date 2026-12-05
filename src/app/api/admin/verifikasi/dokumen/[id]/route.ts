@@ -29,7 +29,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
     }
 
-    if (dokumen.is_verified) {
+    if (dokumen.is_verified && session.role !== "admin_super") {
       return NextResponse.json(
         { error: "Dokumen yang sudah diverifikasi tidak dapat dihapus. Batalkan verifikasi terlebih dahulu." },
         { status: 400 }

@@ -29,7 +29,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Data pembayaran tidak ditemukan" }, { status: 404 });
     }
 
-    if (pembayaran.status_pembayaran === "verified" || pembayaran.status_pembayaran === "paid") {
+    if ((pembayaran.status_pembayaran === "verified" || pembayaran.status_pembayaran === "paid") && session.role !== "admin_super") {
       return NextResponse.json(
         { error: "Pembayaran yang sudah diverifikasi tidak dapat dihapus buktinya. Tolak verifikasi terlebih dahulu." },
         { status: 400 }
