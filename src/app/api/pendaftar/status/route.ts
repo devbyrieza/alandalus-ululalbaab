@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { syncPendaftarStatus } from "@/lib/status-sync";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -71,6 +72,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    await syncPendaftarStatus(pendaftarId);
+
     const data = await prisma.pendaftar.findUnique({
       where: { id: pendaftarId },
       select: {
@@ -117,6 +120,36 @@ export async function GET(request: NextRequest) {
         where: { id: pendaftarId },
         data: { status_pendaftaran: "verified" } });
       currentStatus = "verified";
+    }
+
+    // AUTO-FIX: Jika pembayaran sudah verified dan data lengkap sudah tersimpan,
+    // majukan status ke data_completed agar menu Upload/Seleksi langsung terbuka.
+    if (
+      ["paid", "verified"].includes(currentStatus) &&
+      data.data_lengkap
+    ) {
+      try {
+        const dl: any =
+          typeof data.data_lengkap === "string"
+            ? JSON.parse(data.data_lengkap)
+            : data.data_lengkap;
+        const hasCompleteData = Boolean(
+          dl &&
+            typeof dl === "object" &&
+            dl.santri?.nama_lengkap &&
+            dl.santri?.nik &&
+            (dl.ayah?.nama_lengkap || dl.ayah?.nama) &&
+            (dl.ibu?.nama_lengkap || dl.ibu?.nama),
+        );
+        if (hasCompleteData) {
+          await prisma.pendaftar.update({
+            where: { id: pendaftarId },
+            data: { status_pendaftaran: "data_completed" } });
+          currentStatus = "data_completed";
+        }
+      } catch {
+        // biarkan status apa adanya jika data_lengkap tidak bisa dibaca
+      }
     }
 
     // Check if slots are available and pendaftar hasn't booked yet (within H+1 to H+14 window)
@@ -202,8 +235,9 @@ export async function GET(request: NextRequest) {
       "pernyataan_bebas_negatif",
     ];
     const ADVANCED_STATUSES = [
-      "docs_uploaded", "docs_verified", "selection", "scheduled",
-      "tested", "announced", "accepted", "enrolled", "enrolled_full",
+      "docs_uploaded", "docs_incomplete", "docs_rejected", "docs_verified",
+      "selection", "scheduled", "testing", "tested", "announced", "accepted",
+      "enrolled", "enrolled_full",
     ];
     let has_incomplete_berkas = false;
     if (ADVANCED_STATUSES.includes(currentStatus)) {

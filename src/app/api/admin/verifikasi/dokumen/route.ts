@@ -32,6 +32,7 @@ function getLatestSelectableDate(): Date {
 import { notifyDocumentVerified } from "@/lib/wablas";
 import { getServerSession } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import { syncPendaftarStatus } from "@/lib/status-sync";
 import {
   enqueueWhatsapp,
   buildMessageJadwalLangsungTersedia,
@@ -203,6 +204,8 @@ export async function PATCH(request: NextRequest) {
             user: {
               select: {
                 phone: true } } } } } });
+
+    await syncPendaftarStatus(dokumen.pendaftar_id);
 
     // Logging audit action
     logAdminAction({

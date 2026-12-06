@@ -15,6 +15,7 @@ import {
   enqueueWhatsapp,
   buildMessageJadwalBelum,
   buildMessageJadwalLangsungTersedia } from "@/lib/whatsapp-queue";
+import { syncPendaftarStatus } from "@/lib/status-sync";
 
 function getExamCategory(title: string): string {
   const t = (title || "").toLowerCase();
@@ -126,6 +127,8 @@ export async function GET(request: Request) {
   }
 
   try {
+    await syncPendaftarStatus(pendaftarId);
+
     // 1. Fetch pendaftar with notification flags and status
     const pendaftar = await prisma.pendaftar.findUnique({
       where: { id: pendaftarId },
@@ -134,6 +137,7 @@ export async function GET(request: Request) {
         nama_lengkap: true,
         no_hp: true,
         status_pendaftaran: true,
+        data_lengkap: true,
         jenis_kelamin: true,
         jenjang: true,
         notif_belum_jadwal_terkirim: true,
@@ -155,8 +159,13 @@ export async function GET(request: Request) {
       );
     }
 
-    // --- ACCESS GUARD: Only allow if docs are verified by admin ---
+    // --- ACCESS GUARD: Terbuka setelah data lengkap; dokumen tidak lagi menjadi penghalang ---
     const ALLOWED_STATUSES = [
+      "data_completed",
+      "docs_uploaded",
+      "docs_incomplete",
+      "docs_rejected",
+      "rejected",
       "docs_verified",
       "selection",
       "testing",
@@ -165,17 +174,43 @@ export async function GET(request: Request) {
       "announced",
       "accepted",
       "enrolled",
+      "enrolled_full",
     ];
-    const isLocked = !ALLOWED_STATUSES.includes(
-      pendaftar.status_pendaftaran || "",
-    );
+    const DATA_COMPLETE_STATUSES = ["paid", "verified"];
+
+    let hasCompleteData = false;
+    if (pendaftar.data_lengkap) {
+      try {
+        const dl: any =
+          typeof pendaftar.data_lengkap === "string"
+            ? JSON.parse(pendaftar.data_lengkap)
+            : pendaftar.data_lengkap;
+        hasCompleteData = Boolean(
+          dl &&
+            typeof dl === "object" &&
+            dl.santri?.nama_lengkap &&
+            dl.santri?.nik &&
+            (dl.ayah?.nama_lengkap || dl.ayah?.nama) &&
+            (dl.ibu?.nama_lengkap || dl.ibu?.nama),
+        );
+      } catch {
+        hasCompleteData = false;
+      }
+    }
+
+    const isLocked =
+      !ALLOWED_STATUSES.includes(pendaftar.status_pendaftaran || "") &&
+      !(
+        DATA_COMPLETE_STATUSES.includes(pendaftar.status_pendaftaran || "") &&
+        hasCompleteData
+      );
 
     if (isLocked && !isAdminBypass) {
       return NextResponse.json({
         data: {
           locked: true,
           message:
-            "Tahap Seleksi & Seleksi Online akan terbuka secara otomatis setelah seluruh dokumen Anda diverifikasi oleh Admin.",
+            "Tahap Seleksi & Seleksi Online akan terbuka setelah data pendaftaran Anda lengkap. Berkas tetap dapat dilengkapi bersamaan dengan seleksi.",
           current_status: pendaftar.status_pendaftaran } });
     }
 

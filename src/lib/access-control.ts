@@ -19,8 +19,11 @@ export type StatusProses =
   | "paid"
   | "data_completed"
   | "docs_uploaded"
+  | "docs_incomplete"
+  | "docs_rejected"
   | "docs_verified"
   | "selection"
+  | "testing"
   | "tested"
   | "announced"
   | "enrolled"
@@ -37,9 +40,12 @@ export const STATUS_ORDER: StatusProses[] = [
   "paid",
   "data_completed",
   "docs_uploaded",
+  "docs_incomplete",
+  "docs_rejected",
   "docs_verified",
   "selection",
   "scheduled",
+  "testing",
   "tested",
   "announced",
   "rejected",
@@ -84,7 +90,7 @@ export const STEP_REQUIREMENTS: Record<TabName, { minimumStatus: StatusProses | 
   "kelengkapan-berkas": { minimumStatus: "verified", label: "Isi Data Lengkap", description: "Menunggu verifikasi keuangan" },
   "upload-berkas": { minimumStatus: "data_completed", label: "Upload Berkas", description: "Isi data terlebih dahulu" },
   "download-berkas": { minimumStatus: "docs_uploaded", label: "Download Berkas", description: "Unggah berkas terlebih dahulu" },
-  "undangan-seleksi": { minimumStatus: "docs_verified", label: "Jadwal Seleksi", description: "Menunggu verifikasi dokumen oleh admin" },
+  "undangan-seleksi": { minimumStatus: "data_completed", label: "Jadwal Seleksi", description: "Terbuka setelah data lengkap" },
   pengumuman: { minimumStatus: "tested", label: "Pengumuman", description: "Selesaikan semua tahapan seleksi terlebih dahulu" },
   "daftar-ulang": { minimumStatus: "accepted", label: "Daftar Ulang", description: "Hanya tersedia bagi pendaftar yang diterima" },
   "ukuran-seragam": { minimumStatus: "accepted", label: "Ukuran Seragam", description: "Hanya tersedia bagi pendaftar yang diterima" },
@@ -151,7 +157,10 @@ export function getNextStep(
       verified: { status: "data_completed", action: "Isi Data Pendaftaran", href: "/dashboard/pendaftar/isi-data-lengkap" },
       paid: { status: "data_completed", action: "Isi Data Pendaftaran", href: "/dashboard/pendaftar/isi-data-lengkap" },
       data_completed: { status: "docs_uploaded", action: "Unggah Berkas", href: "/dashboard/pendaftar/upload-berkas" },
-      docs_uploaded: { status: "docs_verified", action: "Menunggu Review Admin", href: "/dashboard/pendaftar/upload-berkas" },
+      docs_uploaded: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
+      docs_incomplete: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
+      docs_rejected: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
+      testing: { status: "tested", action: "Lanjutkan Seleksi", href: "/dashboard/pendaftar/undangan-seleksi" },
       docs_verified: { status: "announced", action: "Tunggu Pengumuman Kelulusan", href: "/dashboard/pendaftar/pengumuman" },
       selection: { status: "announced", action: "Tunggu Pengumuman Kelulusan", href: "/dashboard/pendaftar/pengumuman" },
       scheduled: { status: "announced", action: "Tunggu Pengumuman Kelulusan", href: "/dashboard/pendaftar/pengumuman" },
@@ -169,7 +178,10 @@ export function getNextStep(
     verified: { status: "data_completed", action: "Isi Data Pendaftaran", href: "/dashboard/pendaftar/isi-data-lengkap" },
     paid: { status: "data_completed", action: "Isi Data Pendaftaran", href: "/dashboard/pendaftar/isi-data-lengkap" },
     data_completed: { status: "docs_uploaded", action: "Unggah Berkas", href: "/dashboard/pendaftar/upload-berkas" },
-    docs_uploaded: { status: "docs_verified", action: "Menunggu Review Admin", href: "/dashboard/pendaftar/upload-berkas" },
+    docs_uploaded: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
+    docs_incomplete: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
+    docs_rejected: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
+    testing: { status: "tested", action: "Lanjutkan Seleksi", href: "/dashboard/pendaftar/undangan-seleksi" },
     docs_verified: { status: "selection", action: "Mulai Seleksi & Ujian", href: "/dashboard/pendaftar/undangan-seleksi" },
     selection: { status: "tested", action: "Lanjutkan Seleksi", href: "/dashboard/pendaftar/undangan-seleksi" },
     scheduled: { status: "tested", action: "Ikuti Ujian Masuk", href: "/dashboard/pendaftar/undangan-seleksi" },
@@ -193,9 +205,12 @@ export function formatStatusDisplay(status: StatusProses) {
     rejected: { label: "Berkas Ditolak", color: "bg-red-100 text-red-700" },
     data_completed: { label: "Tahap 2: Informasi Data", color: "bg-primary-100 text-primary-900" },
     docs_uploaded: { label: "Review Admin", color: "bg-indigo-100 text-indigo-700" },
+    docs_incomplete: { label: "Berkas Belum Lengkap", color: "bg-amber-100 text-amber-700" },
+    docs_rejected: { label: "Berkas Ditolak", color: "bg-red-100 text-red-700" },
     docs_verified: { label: "Berkas Lengkap", color: "bg-green-100 text-green-700" },
     selection: { label: "Proses Seleksi", color: "bg-purple-100 text-purple-700" },
     scheduled: { label: "Proses Seleksi", color: "bg-purple-100 text-purple-700" },
+    testing: { label: "Sedang Mengerjakan Tes", color: "bg-purple-100 text-purple-700" },
     tested: { label: "Proses Seleksi", color: "bg-violet-100 text-violet-700" },
     announced: { label: "Hasil Pengumuman", color: "bg-cyan-100 text-cyan-700" },
     accepted: { label: "Diterima", color: "bg-green-100 text-green-700" },

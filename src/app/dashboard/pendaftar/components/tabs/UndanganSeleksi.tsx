@@ -581,7 +581,7 @@ export default function UndanganSeleksiTab() {
             </h1>
             <p className="text-white/80 max-w-xl text-sm leading-relaxed">
               {data.message ||
-                "Tahap seleksi akan dibuka setelah berkas dan administrasi pendaftaran Anda diverifikasi oleh panitia."}
+                "Tahap seleksi akan dibuka setelah data pendaftaran Anda lengkap. Berkas tetap dapat dilengkapi bersamaan dengan seleksi."}
             </p>
             {data.current_status && (
               <div className="mt-4 inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-bold border border-white/20">

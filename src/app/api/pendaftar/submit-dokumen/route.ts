@@ -74,9 +74,15 @@ export async function POST(request: NextRequest) {
     // Hanya update jika statusnya masih 'data_completed' atau 'docs_uploaded' (re-submit) atau 'verified'
     // Jika sudah 'docs_verified', jangan diubah mundur
     if (
-      ["data_completed", "docs_uploaded", "verified"].includes(
-        pendaftar?.status_pendaftaran || "",
-      )
+      [
+        "paid",
+        "verified",
+        "data_completed",
+        "docs_uploaded",
+        "docs_incomplete",
+        "docs_rejected",
+        "rejected",
+      ].includes(pendaftar?.status_pendaftaran || "")
     ) {
       await prisma.pendaftar.update({
         where: { id: session.id },
