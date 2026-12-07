@@ -1380,7 +1380,7 @@ export default function JadwalUjianPage() {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSaveSchedule} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-5 touch-pan-y">
+            <form onSubmit={handleSaveSchedule} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-5 touch-pan-y overscroll-contain">
               {/* 1. PILIH CALON SANTRI / PENDAFTAR (WAJIB) */}
               <div className="p-4 bg-primary-50/50 rounded-2xl border border-primary-100 space-y-2.5">
                 <div className="flex items-center justify-between">

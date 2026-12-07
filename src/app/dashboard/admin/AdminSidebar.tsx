@@ -161,6 +161,59 @@ export default function AdminSidebar({
     };
   }, [sidebarOpen]);
 
+  // Global modal scroll guard: scrolling inside modal must not move the page behind it.
+  useEffect(() => {
+    const handleWheel = (event: WheelEvent) => {
+      const modals = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-modal="true"]'),
+      );
+      const activeModal = modals[modals.length - 1];
+      if (!activeModal) return;
+
+      const target = event.target as Node | null;
+      if (!target || !activeModal.contains(target)) {
+        const element = target instanceof Element ? target : null;
+        if (element?.closest(".swal2-container")) return;
+        event.preventDefault();
+        return;
+      }
+
+      let element = target instanceof HTMLElement ? target : null;
+      while (element) {
+        const style = window.getComputedStyle(element);
+        const canScrollY =
+          /(auto|scroll)/.test(style.overflowY) &&
+          element.scrollHeight > element.clientHeight;
+
+        if (canScrollY) {
+          const atTop = element.scrollTop <= 0;
+          const atBottom =
+            Math.ceil(element.scrollTop + element.clientHeight) >=
+            element.scrollHeight;
+          const scrollingUp = event.deltaY < 0;
+
+          if ((scrollingUp && atTop) || (!scrollingUp && atBottom)) {
+            event.preventDefault();
+          }
+          return;
+        }
+
+        if (element === activeModal) break;
+        element = element.parentElement;
+      }
+
+      event.preventDefault();
+    };
+
+    window.addEventListener("wheel", handleWheel, {
+      passive: false,
+      capture: true,
+    });
+    return () => {
+      window.removeEventListener("wheel", handleWheel, true);
+    };
+  }, []);
+
   // Polling effect
   // Synchronize state when initial props change
   useEffect(() => {
