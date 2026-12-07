@@ -23,6 +23,7 @@ function normalizeStatus(raw: string | null | undefined): string {
     waiting_payment: "awaiting_payment",
     diterima: "accepted",
     cadangan: "announced",
+    exam_completed: "tested",
     mengundurkan_diri: "pindah_keluar",
   };
 
@@ -56,6 +57,102 @@ function expandDocType(type: string): string[] {
   return [type];
 }
 
+function parseJson(value: any): any {
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  return value;
+}
+
+function hasValue(value: any): boolean {
+  return value !== null && value !== undefined && value !== "";
+}
+
+function isSkippedStage(detailAkademik: any, stage: string): boolean {
+  const detail = parseJson(detailAkademik);
+  return Boolean(
+    detail &&
+      Array.isArray(detail.skipped_stages) &&
+      detail.skipped_stages.includes(stage),
+  );
+}
+
+function hasValidOrtuScore(nilai: any): boolean {
+  const manual = Number(nilai?.nilai_wawancara_ortu);
+  if (Number.isFinite(manual) && manual > 1) return true;
+
+  const detail = parseJson(nilai?.detail_cawalsan);
+  if (!detail || typeof detail !== "object") return false;
+
+  return Array.from({ length: 12 }, (_, index) =>
+    hasValue(detail[`q${index + 1}`]),
+  ).some(Boolean);
+}
+
+async function hasAllExamComponents(
+  pendaftarId: string,
+  jenjang: string | null | undefined,
+): Promise<boolean> {
+  const nilai = await prisma.nilaiUjian.findFirst({
+    where: { pendaftar_id: pendaftarId },
+    orderBy: { updated_at: "desc" },
+    select: {
+      score_akademik: true,
+      score_quran: true,
+      nilai_tes_quran: true,
+      score_wawancara: true,
+      nilai_wawancara_santri: true,
+      nilai_wawancara_ortu: true,
+      detail_cawalsan: true,
+      score_kepribadian: true,
+      score_kesiapan: true,
+      score_hafalan: true,
+      nilai_hafalan_total: true,
+      score_arab: true,
+      nilai_arab_total: true,
+      detail_akademik: true,
+    },
+  });
+
+  if (!nilai) return false;
+
+  const isDirectSMAorMA = ["MA", "SMA"].includes(
+    (jenjang || "").toUpperCase(),
+  );
+
+  const requiredScores: Array<[string, any]> = [
+    ["AKADEMIK", nilai.score_akademik],
+    ["QURAN", nilai.score_quran ?? nilai.nilai_tes_quran],
+    [
+      "WAWANCARA_SANTRI",
+      nilai.score_wawancara ?? nilai.nilai_wawancara_santri,
+    ],
+    ["KEPRIBADIAN", nilai.score_kepribadian],
+    ["KESIAPAN", nilai.score_kesiapan],
+  ];
+
+  if (isDirectSMAorMA) {
+    requiredScores.push([
+      "HAFALAN",
+      nilai.score_hafalan ?? nilai.nilai_hafalan_total,
+    ]);
+    requiredScores.push(["ARAB", nilai.score_arab ?? nilai.nilai_arab_total]);
+  }
+
+  const basicComplete = requiredScores.every(([stage, score]) =>
+    isSkippedStage(nilai.detail_akademik, stage) || hasValue(score),
+  );
+  const ortuComplete =
+    isSkippedStage(nilai.detail_akademik, "WAWANCARA_ORTU") ||
+    hasValidOrtuScore(nilai);
+
+  return basicComplete && ortuComplete;
+}
+
 /**
  * Menyelaraskan status_pendaftaran dengan fakta data terbaru.
  * Fungsi ini hanya menaikkan status (tidak pernah menurunkan status yang sudah lebih tinggi).
@@ -68,6 +165,7 @@ export async function syncPendaftarStatus(
     select: {
       status_pendaftaran: true,
       data_lengkap: true,
+      jenjang: true,
       pembayaran: {
         where: { status_pembayaran: "verified" },
         select: { id: true },
@@ -163,6 +261,23 @@ export async function syncPendaftarStatus(
 
     if (nilai || bookingCount > 0) {
       promote("selection");
+    }
+  }
+
+  if (
+    hasAllDocsVerified ||
+    getStatusIndex(target) >= getStatusIndex("selection") ||
+    ["tested", "exam_completed"].includes(current)
+  ) {
+    const examComplete = await hasAllExamComponents(
+      pendaftarId,
+      pendaftar.jenjang,
+    );
+
+    if (examComplete) {
+      promote("tested");
+    } else if (["tested", "exam_completed"].includes(target)) {
+      target = "testing";
     }
   }
 

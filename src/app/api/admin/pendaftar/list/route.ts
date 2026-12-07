@@ -764,20 +764,77 @@ export async function GET(request: NextRequest) {
         mergedNilai = master;
       }
 
-      let examScoreCount = 0;
-      if (mergedNilai) {
-        if (mergedNilai.score_quran != null) examScoreCount++;
-        if (mergedNilai.score_akademik != null) examScoreCount++;
-        if (mergedNilai.score_kepribadian != null) examScoreCount++;
-        if (mergedNilai.nilai_wawancara_santri != null || mergedNilai.score_wawancara != null) examScoreCount++;
-        if (mergedNilai.nilai_wawancara_ortu != null) examScoreCount++;
-        if (mergedNilai.score_kesiapan != null) examScoreCount++;
-        if (mergedNilai.score_hafalan != null) examScoreCount++;
-        if (mergedNilai.score_arab != null) examScoreCount++;
-      }
-
       const isCandidateMA = isJenjangTanpaIL(item.jenjang);
       const requiredScoreCount = isCandidateMA ? 8 : 6;
+
+      let skippedStages: string[] = [];
+      try {
+        const da = mergedNilai?.detail_akademik;
+        const parsedDa = typeof da === "string" ? JSON.parse(da) : da;
+        if (parsedDa && Array.isArray(parsedDa.skipped_stages)) {
+          skippedStages = parsedDa.skipped_stages;
+        }
+      } catch {}
+
+      const isSkipped = (stage: string) => skippedStages.includes(stage);
+      const hasScore = (value: any) =>
+        value !== null && value !== undefined && value !== "";
+
+      const hasOrtuDetail = (() => {
+        const detail = mergedNilai?.detail_cawalsan;
+        const parsed =
+          typeof detail === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(detail);
+                } catch {
+                  return null;
+                }
+              })()
+            : detail;
+        if (!parsed || typeof parsed !== "object") return false;
+        return Array.from({ length: 12 }, (_, index) => parsed[`q${index + 1}`])
+          .some((value) => typeof value === "string" && /^[ABC]/i.test(value.trim()));
+      })();
+
+      let examScoreCount = 0;
+      const countExam = (stage: string, present: boolean) => {
+        if (present || isSkipped(stage)) examScoreCount++;
+      };
+
+      countExam("QURAN", hasScore(mergedNilai?.score_quran));
+      countExam("AKADEMIK", hasScore(mergedNilai?.score_akademik));
+      countExam("KEPRIBADIAN", hasScore(mergedNilai?.score_kepribadian));
+      countExam(
+        "WAWANCARA_SANTRI",
+        hasScore(mergedNilai?.nilai_wawancara_santri) ||
+          hasScore(mergedNilai?.score_wawancara),
+      );
+      countExam(
+        "WAWANCARA_ORTU",
+        Number(mergedNilai?.nilai_wawancara_ortu) > 1 || hasOrtuDetail,
+      );
+      countExam("KESIAPAN", hasScore(mergedNilai?.score_kesiapan));
+
+      if (isCandidateMA) {
+        countExam(
+          "HAFALAN",
+          hasScore(mergedNilai?.score_hafalan) ||
+            hasScore(mergedNilai?.nilai_hafalan_total),
+        );
+        countExam(
+          "ARAB",
+          hasScore(mergedNilai?.score_arab) ||
+            hasScore(mergedNilai?.nilai_arab_total),
+        );
+      }
+
+      if (
+        ["tested", "exam_completed"].includes(item.status_pendaftaran) &&
+        examScoreCount < requiredScoreCount
+      ) {
+        item.status_pendaftaran = "testing";
+      }
 
       const jadwalList = item.jadwal_ujian || [];
       const j = jadwalList[0];
