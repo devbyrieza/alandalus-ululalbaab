@@ -237,7 +237,7 @@ export default function ExamCardPage() {
                   Jadwal ini harap dibawa saat mengikuti rangkaian Seleksi.
                 </li>
                 <li>
-                  Peserta diharapkan hadir 30 menit sebelum jadwal seleksi
+                  Peserta diharapkan hadir tepat waktu sesuai jadwal seleksi
                   dimulai.
                 </li>
                 <li>Mengenakan pakaian muslim/muslimah yang rapi dan sopan.</li>
