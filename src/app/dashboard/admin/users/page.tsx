@@ -20,6 +20,7 @@ import Swal from "sweetalert2";
 import { ActionDropdown } from "@/components/ui/ActionDropdown";
 import { ROLE_LABELS, UserRole } from "@/lib/access-control";
 import { generateProfessionalUsername, validateUsernameFormat } from "@/lib/utils/username";
+import { isPutriInstitution } from "@/lib/utils/jenjang";
 
 interface AdminUser {
   id: string;
@@ -45,6 +46,7 @@ const ROLE_OPTIONS = [
 ];
 
 export default function UserManagementPage() {
+  const isPutri = isPutriInstitution();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -119,7 +121,7 @@ export default function UserManagementPage() {
     role: "admin_berkas",
     secondary_roles: [] as string[],
     phone: "",
-    jenis_kelamin: "L",
+    jenis_kelamin: isPutri ? "P" : "L",
     google_meet_link: "" });
 
   const fetchUsers = async () => {
@@ -151,7 +153,7 @@ export default function UserManagementPage() {
       role: "admin_berkas",
       secondary_roles: [],
       phone: "",
-      jenis_kelamin: "L",
+      jenis_kelamin: isPutri ? "P" : "L",
       google_meet_link: ""
     });
     setIsEditing(false);
@@ -209,7 +211,7 @@ export default function UserManagementPage() {
     const finalRole = formData.role === "penguji_hafalan" ? "penguji" : formData.role;
     let finalSecRoles = (formData.secondary_roles || []).map((r) => r === "penguji_hafalan" ? "penguji" : r).filter((r) => r !== finalRole);
     finalSecRoles = [...new Set(finalSecRoles)];
-    const submitData = { ...formData, username: usernameCheck.normalized, role: finalRole, secondary_roles: finalSecRoles, jenis_kelamin: formData.jenis_kelamin || "L" };
+    const submitData = { ...formData, username: usernameCheck.normalized, role: finalRole, secondary_roles: finalSecRoles, jenis_kelamin: formData.jenis_kelamin || (isPutri ? "P" : "L") };
 
     try {
       const method = isEditing ? "PUT" : "POST";
@@ -438,7 +440,7 @@ export default function UserManagementPage() {
                                   role: primaryRole,
                                   secondary_roles: secRoles,
                                   phone: user.phone || "",
-                                  jenis_kelamin: user.jenis_kelamin || "L",
+                                  jenis_kelamin: user.jenis_kelamin || (isPutri ? "P" : "L"),
                                   google_meet_link: user.google_meet_link || ""
                                 });
                                 setIsEditing(true);
@@ -520,14 +522,16 @@ export default function UserManagementPage() {
                       </span>
                     </label>
                     <select
-                      value={formData.jenis_kelamin || "L"}
+                      value={formData.jenis_kelamin || (isPutri ? "P" : "L")}
                       onChange={(e) =>
                         setFormData({ ...formData, jenis_kelamin: e.target.value })
                       }
                       className="w-full px-4 md:px-5 py-4 bg-stone-100/50 border-2 border-transparent focus:border-primary-600 focus:bg-white focus:outline-none font-bold rounded-2xl transition-all cursor-pointer text-sm"
                     >
                       <option value="L">Laki-laki (Ustadz)</option>
-                      <option value="P">Perempuan (Ustadzah)</option>
+                      {(isPutri || formData.jenis_kelamin === "P") && (
+                        <option value="P">Perempuan (Ustadzah)</option>
+                      )}
                     </select>
                   </div>
                 </div>
