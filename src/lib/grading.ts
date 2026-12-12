@@ -150,54 +150,6 @@ export function calculateKesiapanScore(
   return Math.round((total / maxPossible) * 100);
 }
 
-export function calculateFinalScore(
-  akademik: number,
-  quran: number,
-  wawancara: number,
-  kepribadian: number,
-  kesiapan: number,
-): number {
-  // Weighting: Akademik 30%, Quran 30%, Wawancara 20%, Kepribadian 10%, Kesiapan 10%
-  return (
-    akademik * 0.3 +
-    quran * 0.3 +
-    wawancara * 0.2 +
-    kepribadian * 0.1 +
-    kesiapan * 0.1
-  );
-}
-
-export function determineStatus(
-  finalScore: number,
-  quranScore: number,
-  hafalanScore?: number,
-  arabScore?: number,
-  isDirectSMAorMA?: boolean
-): "LULUS" | "CADANGAN" | "DITOLAK" {
-  // Hard Gate Al-Qur'an: Minimal 70 untuk tetap memiliki peluang lulus (baik murni maupun bersyarat)
-  if (quranScore < 70) return "DITOLAK";
-
-  // Khusus Jalur Langsung SMA/MA: Tiga Pilar Wajib
-  if (isDirectSMAorMA) {
-    if ((hafalanScore != null && hafalanScore < 70) || (arabScore != null && arabScore < 70)) {
-      return "DITOLAK";
-    }
-  }
-
-  // Ambang Kelulusan Murni Al-Qur'an: Minimal 75. Jika 70-74 masuk Cadangan (Lulus Bersyarat)
-  if (quranScore < 75) return "CADANGAN";
-
-  if (isDirectSMAorMA) {
-    if ((hafalanScore != null && hafalanScore < 75) || (arabScore != null && arabScore < 75)) {
-      return "CADANGAN";
-    }
-  }
-
-  if (finalScore >= 70) return "LULUS";
-  if (finalScore >= 55) return "CADANGAN";
-  return "DITOLAK";
-}
-
 export function gradeToScore(grade: string): number {
   switch (grade?.toUpperCase()) {
     case "A":

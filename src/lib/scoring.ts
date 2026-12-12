@@ -1,7 +1,6 @@
 import { prisma } from "./prisma";
 import { invalidateAdminPendaftarCache } from "./redis";
 import {
-  calculateFinalScore,
   evaluateAkademikGrade,
   evaluateKepribadianGrade,
   evaluateQuranGrade,
