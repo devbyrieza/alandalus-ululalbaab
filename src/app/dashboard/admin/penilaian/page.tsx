@@ -355,7 +355,7 @@ export default function ExaminerDashboard() {
 
       Swal.fire({
         title: "Antrean Diproses",
-        text: `${processedInLoop} pesan telah dikirim ke Wablas.`,
+        text: `${processedInLoop} pesan telah dikirim ke WhatsApp.`,
         icon: "success",
       });
       fetchStudents();
@@ -1919,7 +1919,7 @@ export default function ExaminerDashboard() {
                   <h4 className="font-black text-[#9D174D] mb-2">Kirim Paksa Antrean (Flush)</h4>
                   <p className="text-xs text-[#9D174D]/70 mb-6 font-medium leading-relaxed">
                     Jalankan pemicu manual untuk mengirim pesan yang sedang tertahan di antrean ke
-                    server provider WhatsApp (Wablas).
+                    server provider WhatsApp.
                   </p>
                   <Button
                     onClick={handleFlushQueue}

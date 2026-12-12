@@ -94,7 +94,7 @@ export default function VerifikasiManualPage() {
 
       const data = await res.json();
       if (data.success) {
-        Swal.fire("Berhasil!", "SMS berhasil dikirim via Wablas!", "success");
+        Swal.fire("Berhasil!", "Pesan berhasil dikirim via WhatsApp!", "success");
         fetchPending();
       } else {
         Swal.fire("Gagal!", "Gagal kirim SMS: " + data.error, "error");
@@ -221,7 +221,7 @@ export default function VerifikasiManualPage() {
                       className="px-4 py-2 bg-purple-600 text-white rounded-2xl hover:bg-purple-700 flex items-center gap-2"
                     >
                       <Phone className="w-4 h-4" />
-                      Kirim via Wablas
+                      Kirim via WhatsApp
                     </button>
                   )}
                 </div>

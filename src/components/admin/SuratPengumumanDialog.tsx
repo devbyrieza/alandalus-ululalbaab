@@ -500,7 +500,7 @@ export function SuratPengumumanDialog({
                     onChange={(e) => setKirimWa(e.target.checked)}
                     className="w-4 h-4 rounded text-primary-600 accent-primary-600 focus:ring-primary-500 cursor-pointer"
                   />
-                  <span>Kirim surat pengumuman langsung ke WhatsApp pendaftar via Wablas</span>
+                  <span>Kirim surat pengumuman langsung ke WhatsApp pendaftar</span>
                 </label>
               </div>
 

@@ -203,7 +203,7 @@ export default function BroadcastPage() {
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState<any>(null);
 
-  // Anti-Ban Pacing & Batching States
+  // Pacing & Batching States
   const [delayMode, setDelayMode] = useState<"safe" | "normal" | "fast">("safe");
   const [sendProgress, setSendProgress] = useState<{
     active: boolean;
@@ -593,7 +593,7 @@ export default function BroadcastPage() {
     return `${h}${salutation}${text}${f}`;
   };
 
-  // Trigger Send Broadcast with Anti-Ban Micro-Batching
+  // Trigger Send Broadcast with Micro-Batching
   const handleSendBroadcast = async () => {
     const isPendaftar = activeTab === "pendaftar";
     const selectedList = isPendaftar ? selectedPendaftar : selectedStaff;
@@ -632,7 +632,7 @@ export default function BroadcastPage() {
     const targetDesc = categoryTitleMap[activeTab];
 
     const modeLabels: Record<string, string> = {
-      safe: "Mode Aman (Anti-Ban, jeda acak 3–6 detik)",
+      safe: "Mode Aman (jeda acak 3-6 detik)",
       normal: "Mode Normal (Jeda 1.5–3 detik)",
       fast: "Mode Cepat (Jeda ~1 detik)",
     };
@@ -1509,12 +1509,12 @@ export default function BroadcastPage() {
               />
             </div>
 
-            {/* Mode Kecepatan Anti-Ban & Pacing Selector */}
+            {/* Mode Kecepatan & Pacing Selector */}
             <div className="space-y-2 pt-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-black text-stone-900 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Mode Kecepatan Anti-Ban (Proteksi Blokir WhatsApp)</span>
+                  <span>Pengaturan Kecepatan Pengiriman (Jeda & Batch Otomatis)</span>
                 </label>
                 <span className="text-[10px] font-bold text-stone-500">
                   Estimasi: ±{estimatedTimeMinutes} menit
@@ -1538,11 +1538,11 @@ export default function BroadcastPage() {
                       <span>Mode Aman</span>
                     </div>
                     <span className="text-[9px] px-1.5 py-0.2 rounded-full font-black bg-emerald-200 text-emerald-900 uppercase">
-                      Anti-Ban
+                      Aman
                     </span>
                   </div>
                   <p className="text-[11px] text-stone-600 line-clamp-2">
-                    Jeda acak 3–6 detik. Meniru ketikan manusia untuk perlindungan maksimal.
+                    Jeda acak 3–6 detik agar pengiriman lebih stabil dan tidak membebani server.
                   </p>
                 </button>
 
@@ -1590,7 +1590,7 @@ export default function BroadcastPage() {
               </div>
             </div>
 
-            {/* Smart Anti-Ban Risk Indicator Banner */}
+            {/* Smart Risk Indicator Banner */}
             {selectedCount > 0 && (
               <div
                 className={`p-3.5 rounded-2xl border flex items-start gap-3 text-xs ${
@@ -1614,10 +1614,10 @@ export default function BroadcastPage() {
                   <div className="flex items-center justify-between">
                     <span className="font-black uppercase text-[10px] tracking-wide">
                       {riskLevel === "low"
-                        ? "Tingkat Risiko: Rendah (Sangat Aman)"
+                        ? "Status Pengiriman: Aman"
                         : riskLevel === "medium"
-                        ? "Tingkat Risiko: Sedang (Perlu Hati-hati)"
-                        : "Tingkat Risiko: Volume Tinggi (Perhatian Khusus)"}
+                        ? "Status Pengiriman: Perlu Perhatian"
+                        : "Status Pengiriman: Volume Tinggi"}
                     </span>
                     <span className="font-bold text-[10px]">
                       {selectedCount} Nomor • Estimasi ±{estimatedTimeMinutes} Menit
@@ -1625,10 +1625,10 @@ export default function BroadcastPage() {
                   </div>
                   <p className="text-[11px] leading-relaxed text-stone-600">
                     {riskLevel === "low"
-                      ? "Jumlah penerima aman untuk gateway WhatsApp. Pesan akan dikirim dengan jeda acak manusiawi agar terhindar dari deteksi spam."
+                      ? "Jumlah penerima aman untuk gateway WhatsApp. Pesan dikirim bertahap dengan jeda agar proses lebih stabil."
                       : riskLevel === "medium"
-                      ? "Disarankan gunakan Mode Aman (Anti-Ban). Pastikan penerima mengenali panitia atau telah menyimpan nomor WhatsApp resmi panitia."
-                      : `Mengirim ke ${selectedCount} nomor berisiko memicu proteksi spam WhatsApp Meta jika dikirim sekaligus. Sistem otomatis memecah pengiriman dalam batch kecil 8-10 nomor agar nomor Anda tetap terlindungi dan server tidak timeout.`}
+                      ? "Disarankan gunakan Mode Aman. Pastikan penerima mengenali panitia atau telah menyimpan nomor WhatsApp resmi panitia."
+                      : `Untuk volume besar, sistem otomatis memecah pengiriman dalam batch kecil 8-10 nomor agar proses lebih stabil dan server tidak timeout.`}
                   </p>
                 </div>
               </div>
@@ -1801,7 +1801,7 @@ export default function BroadcastPage() {
                     Mengirim Broadcast WhatsApp
                   </h3>
                   <p className="text-xs text-stone-500 font-medium">
-                    Batch {sendProgress.currentBatch} dari {sendProgress.totalBatches} • Proteksi Anti-Ban Aktif
+                    Batch {sendProgress.currentBatch} dari {sendProgress.totalBatches} • Pengiriman Bertahap Aktif
                   </p>
                 </div>
               </div>
