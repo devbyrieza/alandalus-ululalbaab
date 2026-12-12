@@ -485,7 +485,7 @@ function PengumumanContent() {
       return {
         badgeText: "Diagendakan Rapat",
         subText: "Menunggu Keputusan Tim Pleno",
-        badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
+        badgeClass: "bg-primary-100 text-primary-800 border-primary-200",
         icon: Users,
         saranSistem: getSaranSistem(c),
       };
@@ -1327,7 +1327,7 @@ function PengumumanContent() {
       grade === "A"
         ? "bg-emerald-500 text-white"
         : grade === "B"
-          ? "bg-blue-500 text-white"
+          ? "bg-primary-500 text-white"
           : grade === "C"
             ? "bg-amber-500 text-white"
             : grade === "D"
@@ -1358,7 +1358,7 @@ function PengumumanContent() {
           }}
           className={`flex items-center justify-between sm:justify-start gap-3 px-6 py-4 rounded-2xl font-black text-sm transition-all cursor-pointer ${
             activeTab === "siap_pleno"
-              ? "bg-blue-600 text-white shadow-xl shadow-blue-600/30 scale-[1.01]"
+              ? "bg-primary-600 text-white shadow-xl shadow-primary-600/30 scale-[1.01]"
               : "bg-white text-stone-700 hover:bg-stone-50 border border-stone-200"
           }`}
         >
@@ -1366,14 +1366,14 @@ function PengumumanContent() {
             <span className="text-xl">🎯</span>
             <div className="text-left">
               <div className="leading-tight">Siap Pleno &amp; Rekomendasi</div>
-              <div className={`text-[10px] font-medium ${activeTab === "siap_pleno" ? "text-blue-100" : "text-stone-400"}`}>
+              <div className={`text-[10px] font-medium ${activeTab === "siap_pleno" ? "text-primary-100" : "text-stone-400"}`}>
                 Belum Ditetapkan / Menunggu Keputusan
               </div>
             </div>
           </div>
           <span
             className={`px-2.5 py-1 rounded-full text-xs font-black ml-2 ${
-              activeTab === "siap_pleno" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"
+              activeTab === "siap_pleno" ? "bg-white/20 text-white" : "bg-primary-100 text-primary-800"
             }`}
           >
             {statsReady.length}
@@ -1441,20 +1441,20 @@ function PengumumanContent() {
 
       {/* 2. TAB CONTENT: SMART RECOMMENDATION BANNER FOR TAB 1 (SIAP PLENO) */}
       {activeTab === "siap_pleno" && (
-        <div className="bg-gradient-to-r from-blue-50 via-indigo-50/40 to-white p-6 rounded-2xl border border-blue-200/80 shadow-md">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-blue-100">
+        <div className="bg-gradient-to-r from-primary-50 via-primary-50/40 to-white p-6 rounded-2xl border border-primary-200/80 shadow-md">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-primary-100">
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-blue-600 text-white rounded-xl shadow-md">
+              <div className="p-3 bg-primary-600 text-white rounded-xl shadow-md">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-blue-950 flex items-center gap-2">
+                <h3 className="text-base font-black text-primary-950 flex items-center gap-2">
                   <span>Rekomendasi Kelulusan Otomatis (Standar KKM: {KKM_STANDAR}.00)</span>
-                  <span className="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full font-bold">
+                  <span className="bg-primary-100 text-primary-800 text-[10px] px-2 py-0.5 rounded-full font-bold">
                     Otomasi AI Seleksi
                   </span>
                 </h3>
-                <p className="text-xs text-blue-800/80 font-medium">
+                <p className="text-xs text-primary-800/80 font-medium">
                   Sistem mengevaluasi nilai akhir peserta secara objektif untuk mempermudah keputusan Admin Super &amp; Tim Pleno.
                 </p>
               </div>
@@ -1521,7 +1521,7 @@ function PengumumanContent() {
 
       {/* 2B. TAB CONTENT: PROCESS & INCOMPLETE TEST MONITORING BANNER (PROSES SELEKSI) */}
       {activeTab === "proses_seleksi" && (
-        <div className="bg-gradient-to-r from-stone-50 via-amber-50/30 to-purple-50/20 p-6 rounded-2xl border border-stone-200/90 shadow-md">
+        <div className="bg-gradient-to-r from-stone-50 via-amber-50/30 to-secondary-50/20 p-6 rounded-2xl border border-stone-200/90 shadow-md">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-stone-200">
             <div className="flex items-center gap-3">
               <div className="p-3 bg-stone-800 text-white rounded-xl shadow-md">
@@ -1569,19 +1569,19 @@ function PengumumanContent() {
               onClick={() => setProsesFilter(prosesFilter === "belum_pilih_jadwal" ? "all" : "belum_pilih_jadwal")}
               className={`p-4 rounded-xl border transition-all cursor-pointer ${
                 prosesFilter === "belum_pilih_jadwal"
-                  ? "bg-purple-100/90 border-purple-300 ring-2 ring-purple-500"
-                  : "bg-white/90 hover:bg-purple-50/50 border-purple-200"
+                  ? "bg-secondary-100/90 border-secondary-300 ring-2 ring-secondary-500"
+                  : "bg-white/90 hover:bg-secondary-50/50 border-secondary-200"
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-black text-purple-900 uppercase flex items-center gap-1.5">
+                <span className="text-xs font-black text-secondary-900 uppercase flex items-center gap-1.5">
                   <span>📅</span> Belum Pilih Jadwal Seleksi
                 </span>
-                <span className="text-lg font-black text-purple-900 bg-purple-100 px-2.5 py-0.5 rounded-full">
+                <span className="text-lg font-black text-secondary-900 bg-secondary-100 px-2.5 py-0.5 rounded-full">
                   {countBelumPilihJadwal} Santri
                 </span>
               </div>
-              <p className="text-xs text-purple-800/90 leading-relaxed font-medium">
+              <p className="text-xs text-secondary-800/90 leading-relaxed font-medium">
                 Santri belum memilih jadwal ujian seleksi atau ada tahapan seleksi yang belum dijadwalkan oleh panitia.
               </p>
             </div>
@@ -1704,8 +1704,8 @@ function PengumumanContent() {
                 onClick={() => setProsesFilter("belum_pilih_jadwal")}
                 className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                   prosesFilter === "belum_pilih_jadwal"
-                    ? "bg-purple-600 text-white shadow-xs"
-                    : "text-purple-700 hover:bg-purple-50"
+                    ? "bg-secondary-600 text-white shadow-xs"
+                    : "text-secondary-700 hover:bg-secondary-50"
                 }`}
               >
                 📅 Belum Pilih Jadwal ({countBelumPilihJadwal})
@@ -1833,7 +1833,7 @@ function PengumumanContent() {
                   <th className="px-6 py-4 w-12 text-center">
                     <input
                       type="checkbox"
-                      className="w-4 h-4 rounded border-stone-300 text-blue-600 focus:ring-blue-500"
+                      className="w-4 h-4 rounded border-stone-300 text-primary-600 focus:ring-primary-500"
                       onChange={handleSelectAll}
                       checked={
                         filteredCandidates.length > 0 &&
@@ -1872,13 +1872,13 @@ function PengumumanContent() {
                     <tr
                       key={c.id}
                       className={`hover:bg-stone-50/60 transition-colors ${
-                        selectedIds.includes(c.id) ? "bg-blue-50/40" : ""
+                        selectedIds.includes(c.id) ? "bg-primary-50/40" : ""
                       }`}
                     >
                       <td className="px-6 py-4 text-center">
                         <input
                           type="checkbox"
-                          className="w-4 h-4 rounded border-stone-300 text-blue-600 focus:ring-blue-500"
+                          className="w-4 h-4 rounded border-stone-300 text-primary-600 focus:ring-primary-500"
                           checked={selectedIds.includes(c.id)}
                           onChange={() => handleSelectOne(c.id)}
                         />
@@ -1948,8 +1948,8 @@ function PengumumanContent() {
 
                         {activeTab === "proses_seleksi" && getKategoriBelumLengkap(c) === "belum_pilih_jadwal" && (
                           <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-800 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
-                              <Calendar className="w-3 h-3 text-purple-600" />
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-secondary-800 bg-secondary-50 px-2 py-0.5 rounded-md border border-secondary-200">
+                              <Calendar className="w-3 h-3 text-secondary-600" />
                               Belum Memilih Jadwal
                             </span>
                           </div>
@@ -2050,11 +2050,11 @@ function PengumumanContent() {
                               </>
                             ) : (
                               <>
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 text-purple-900 border border-purple-300 text-xs font-black uppercase whitespace-nowrap shadow-xs">
-                                  <Calendar className="w-3.5 h-3.5 text-purple-700" />
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-100 text-secondary-900 border border-secondary-300 text-xs font-black uppercase whitespace-nowrap shadow-xs">
+                                  <Calendar className="w-3.5 h-3.5 text-secondary-700" />
                                   Belum Pilih Jadwal
                                 </span>
-                                <span className="text-[10px] text-purple-700 font-bold">
+                                <span className="text-[10px] text-secondary-700 font-bold">
                                   Perlu Floating Jadwal
                                 </span>
                               </>
@@ -2262,7 +2262,7 @@ function PengumumanContent() {
                                       c.nomor_pendaftaran
                                     )}`}
                                     title="Arahkan langsung ke Manajemen Jadwal bagian Floating untuk aturkan jadwal santri ini"
-                                    className="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                    className="px-2.5 py-1.5 bg-secondary-600 hover:bg-secondary-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
                                   >
                                     <Calendar className="w-3.5 h-3.5" />
                                     <span>Floating Jadwal ↗</span>
@@ -2564,7 +2564,7 @@ function PengumumanContent() {
             <div className="px-6 py-4 bg-stone-50 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
               <a
                 href={`/dashboard/admin/penilaian?search=${encodeURIComponent(selectedMissingCandidate.nomor_pendaftaran)}`}
-                className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Buka Form Penilaian Penguji / Admin ↗</span>
@@ -2698,19 +2698,19 @@ function PengumumanContent() {
               </div>
 
               {/* Catatan Wawancara Calsan */}
-              <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-200/80 space-y-2">
+              <div className="p-4 rounded-2xl bg-primary-50/50 border border-primary-200/80 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                    <h4 className="text-xs font-black text-blue-950 uppercase tracking-wider">Wawancara Calon Santri</h4>
+                    <span className="w-2 h-2 rounded-full bg-primary-500"></span>
+                    <h4 className="text-xs font-black text-primary-950 uppercase tracking-wider">Wawancara Calon Santri</h4>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     {getExaminerRecommendation(selectedNotesCandidate, "wawancara_santri") !== "-" && (
-                      <span className="text-[11px] font-bold text-blue-900 bg-blue-200/90 px-2 py-0.5 rounded-md border border-blue-300">
+                      <span className="text-[11px] font-bold text-primary-900 bg-primary-200/90 px-2 py-0.5 rounded-md border border-primary-300">
                         Rekomendasi: {getExaminerRecommendation(selectedNotesCandidate, "wawancara_santri")}
                       </span>
                     )}
-                    <span className="text-xs font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-bold text-primary-800 bg-primary-100/80 px-2 py-0.5 rounded-md">
                       Nilai: {formatScoreWithGrade(selectedNotesCandidate.nilai_ujian?.nilai_wawancara_santri ?? selectedNotesCandidate.nilai_ujian?.score_wawancara, "wawancara_santri")}
                     </span>
                   </div>
@@ -2719,7 +2719,7 @@ function PengumumanContent() {
                   <span className="font-bold text-stone-500">Pewawancara: </span>
                   <span className="font-semibold text-stone-900">{getExaminerName(selectedNotesCandidate, "wawancara_santri")}</span>
                 </div>
-                <div className="bg-white p-3 rounded-xl border border-blue-100 text-xs text-stone-800 italic leading-relaxed">
+                <div className="bg-white p-3 rounded-xl border border-primary-100 text-xs text-stone-800 italic leading-relaxed">
                   &ldquo;{getExaminerNotes(selectedNotesCandidate, "wawancara_santri")}&rdquo;
                 </div>
               </div>
@@ -2782,19 +2782,19 @@ function PengumumanContent() {
 
               {/* Catatan Bahasa Arab (khusus SMA/MA langsung tanpa IL) */}
               {isJenjangTanpaIL(selectedNotesCandidate.jenjang) && (
-                <div className="p-4 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-2">
+                <div className="p-4 rounded-2xl bg-secondary-50/50 border border-secondary-200/80 space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-sky-500"></span>
-                      <h4 className="text-xs font-black text-sky-950 uppercase tracking-wider">Tes Bahasa Arab</h4>
+                      <span className="w-2 h-2 rounded-full bg-secondary-500"></span>
+                      <h4 className="text-xs font-black text-secondary-950 uppercase tracking-wider">Tes Bahasa Arab</h4>
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
                       {getExaminerRecommendation(selectedNotesCandidate, "arab") !== "-" && (
-                        <span className="text-[11px] font-bold text-sky-900 bg-sky-200/90 px-2 py-0.5 rounded-md border border-sky-300">
+                        <span className="text-[11px] font-bold text-secondary-900 bg-secondary-200/90 px-2 py-0.5 rounded-md border border-secondary-300">
                           Rekomendasi: {getExaminerRecommendation(selectedNotesCandidate, "arab")}
                         </span>
                       )}
-                      <span className="text-xs font-bold text-sky-800 bg-sky-100/80 px-2 py-0.5 rounded-md">
+                      <span className="text-xs font-bold text-secondary-800 bg-secondary-100/80 px-2 py-0.5 rounded-md">
                         Nilai: {formatScoreWithGrade(selectedNotesCandidate.nilai_ujian?.score_arab, "arab")}
                       </span>
                     </div>
@@ -2803,7 +2803,7 @@ function PengumumanContent() {
                     <span className="font-bold text-stone-500">Penguji: </span>
                     <span className="font-semibold text-stone-900">{getExaminerName(selectedNotesCandidate, "arab")}</span>
                   </div>
-                  <div className="bg-white p-3 rounded-xl border border-sky-100 text-xs text-stone-800 italic leading-relaxed">
+                  <div className="bg-white p-3 rounded-xl border border-secondary-100 text-xs text-stone-800 italic leading-relaxed">
                     &ldquo;{getExaminerNotes(selectedNotesCandidate, "arab")}&rdquo;
                   </div>
                 </div>
