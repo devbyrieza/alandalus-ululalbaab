@@ -698,7 +698,7 @@ export default function UndanganSeleksiTab() {
                     href={linkHref}
                     className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl text-center text-xs transition-all shadow-md shadow-primary-600/20 flex items-center justify-center gap-1.5"
                   >
-                    <span>{key === "akademik" ? "Mulai Tes CBT (Kamera Online)" : "Mulai Kerjakan"}</span>
+                    <span>{key === "akademik" ? "Mulai Tes CBT (Kamera Online)" : "Mulai Kerjakan (Kamera Online)"}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 ) : (

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { KESIAPAN_QUESTIONS } from "@/lib/questions";
 import { CheckCircle, Loader2, ArrowLeft, AlertCircle } from "lucide-react";
 import Swal from "sweetalert2";
+import ExamProctor from "@/components/exam/ExamProctor";
 
 export default function KesiapanTestPage() {
   const router = useRouter();
@@ -185,6 +186,7 @@ export default function KesiapanTestPage() {
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-6 pb-24" data-exam-active="true">
+      <ExamProctor />
       {pendaftarId && (
         <div className="mb-4 p-4 bg-amber-100 border border-amber-300 rounded-3xl text-amber-900 flex items-center gap-3 whitespace-nowrap shrink-0">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
