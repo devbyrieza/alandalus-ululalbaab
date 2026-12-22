@@ -372,12 +372,60 @@ export async function GET(
     }
 
     // 5. Return File Binary Response
-    return new Response(new Uint8Array(fileData.buffer), {
+    const fileBuffer = fileData.buffer;
+    const totalLength = fileBuffer.length;
+    const baseHeaders: Record<string, string> = {
+      "Content-Type": fileData.mimeType,
+      "Accept-Ranges": "bytes",
+      "Content-Disposition": `inline; filename="${filename}"`,
+      "Cache-Control": "public, max-age=86400, stale-while-revalidate=43200",
+    };
+
+    // Dukung HTTP Range agar PDF besar bisa dipratinjau/streaming tanpa menunggu file penuh.
+    const rangeHeader = request.headers.get("range");
+    if (rangeHeader) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (match) {
+        const startRaw = match[1];
+        const endRaw = match[2];
+        let start = startRaw ? parseInt(startRaw, 10) : 0;
+        let end = endRaw ? parseInt(endRaw, 10) : totalLength - 1;
+
+        if (!startRaw && endRaw) {
+          start = Math.max(0, totalLength - parseInt(endRaw, 10));
+          end = totalLength - 1;
+        }
+
+        if (
+          !Number.isFinite(start) ||
+          !Number.isFinite(end) ||
+          start < 0 ||
+          start >= totalLength ||
+          start > end
+        ) {
+          return new Response(null, {
+            status: 416,
+            headers: { "Content-Range": `bytes */${totalLength}` },
+          });
+        }
+
+        end = Math.min(end, totalLength - 1);
+        const chunk = fileBuffer.subarray(start, end + 1);
+        return new Response(new Uint8Array(chunk), {
+          status: 206,
+          headers: {
+            ...baseHeaders,
+            "Content-Range": `bytes ${start}-${end}/${totalLength}`,
+            "Content-Length": chunk.length.toString(),
+          },
+        });
+      }
+    }
+
+    return new Response(new Uint8Array(fileBuffer), {
       headers: {
-        "Content-Type": fileData.mimeType,
-        "Content-Length": fileData.buffer.length.toString(),
-        "Content-Disposition": `inline; filename="${filename}"`,
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=43200",
+        ...baseHeaders,
+        "Content-Length": totalLength.toString(),
       },
     });
   } catch (error) {

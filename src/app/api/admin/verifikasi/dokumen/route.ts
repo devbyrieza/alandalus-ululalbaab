@@ -205,8 +205,6 @@ export async function PATCH(request: NextRequest) {
               select: {
                 phone: true } } } } } });
 
-    await syncPendaftarStatus(dokumen.pendaftar_id);
-
     // Logging audit action
     logAdminAction({
       action: "VERIFY_DOCUMENT",
@@ -419,6 +417,11 @@ export async function PATCH(request: NextRequest) {
         }
       }
     }
+
+    // Sinkronkan status terakhir setelah transisi verifikasi/penolakan di atas.
+    // Jangan dipanggil sebelum blok transisi, karena dapat menaikkan status lebih dulu
+    // sehingga notifikasi otomatis "jadwal tersedia / belum" tidak pernah terkirim.
+    await syncPendaftarStatus(dokumen.pendaftar_id);
 
     return NextResponse.json({ success: true, data: dokumen });
   } catch (error) {

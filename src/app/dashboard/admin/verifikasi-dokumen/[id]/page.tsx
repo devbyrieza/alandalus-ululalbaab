@@ -612,6 +612,8 @@ export default function VerifikasiDokumenDetailPage() {
                     <img
                       src={dok.file_url}
                       alt={dok.jenis_dokumen}
+                      loading="lazy"
+                      decoding="async"
                       className="absolute inset-0 w-full h-full object-cover cursor-pointer"
                       onError={() =>
                         setImgErrors((prev) => ({ ...prev, [dok.id]: true }))
@@ -669,21 +671,11 @@ export default function VerifikasiDokumenDetailPage() {
                       )
                     }
                   >
-                    {/* Desktop View: Interactive embedded PDF iframe */}
-                    {!isMobileDevice && (
-                      <div className="hidden md:block absolute inset-0 w-full h-full overflow-hidden bg-white">
-                        <iframe
-                          src={`${dok.file_url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-                          className="absolute inset-0 w-full h-full border-0 pointer-events-none"
-                          title={`PDF Preview - ${dok.jenis_dokumen}`}
-                        />
-                        <div className="absolute inset-0 z-10 opacity-0 group-hover:bg-black/5 transition-all"></div>
-                      </div>
-                    )}
+                    {/* Pratinjau PDF dimuat saat diklik agar halaman tidak berat */}
 
                     {/* Mobile / iOS View: Dedicated SPMB Platinum PDF Card */}
                     <div
-                      className={`${ !isMobileDevice ? "md:hidden" : "" } absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-gradient-to-b from-stone-50 via-white to-stone-50/90 border border-stone-200/60`}
+                      className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-gradient-to-b from-stone-50 via-white to-stone-50/90 border border-stone-200/60"
                     >
                       <div className="relative mb-2.5">
                         <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shadow-xs border border-rose-100 group-hover:scale-105 transition-transform">
